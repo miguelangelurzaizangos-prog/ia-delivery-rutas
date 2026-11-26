@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutas IA Delivery · Mapa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="vendor/mapbox-gl.css" rel="stylesheet">
+<style>
+/* VOICE: sala de expedición de una empresa de perecederos; precisa, tranquila, operativa.
+   IDEA: el mapa real de España visto desde la torre de control, rotulado como las señales de autopista; la luz sigue la hora de la simulación.
+   PICTURE: mapa Mapbox a pantalla completa con los camiones por carretera real; paneles de cristal flotando encima.
+   COLOUR and TYPE: mar atlántico en degradado, tierra caliza, azul de señal de autopista; frescura en verde, ámbar y rojo. Barlow.
+   LAYOUT: escenario a pantalla completa (pestañas a la izquierda, ficha a la derecha, línea de tiempo abajo); debajo flota, comparativa, viajes y notas. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d161b);--glass:light-dark(rgba(255,255,255,.9),rgba(15,26,33,.88));--panel:light-dark(#f2f5f6,#13212a);
+  --ink:light-dark(#13202a,#e6edf0);--muted:light-dark(#54646e,#97a8b2);--line:light-dark(#d9e0e4,#273a44);
+  --sign:light-dark(#1f4e96,#3a6fc4);--sign-ink:#fff;--sign-soft:light-dark(#e6eef9,#1a2d45);--frost:#49b6e8;
+  --sea1:light-dark(#b9d7e2,#0f2530);--sea2:light-dark(#82abbd,#050d12);
+  --land:light-dark(#f1e9d8,#2f3e46);--land-side:light-dark(#c9b796,#18232a);--land-nb:light-dark(#dfdbd1,#212c32);
+  --border:light-dark(#bca783,#557080);--demand-lo:light-dark(#e2ecf6,#2c3f4c);--demand-hi:light-dark(#86b5ec,#2b5f9c);--pend:light-dark(#1f4e96,#f2f6f8);--stem:light-dark(#3b4a54,#c3d0d6);
+  --truck:light-dark(#ffffff,#f4f7f9);--good:#0aac23;--warn:#fbb315;--crit:#dc3c3d;
+  --good-ink:light-dark(#067a18,#3fd457);--warn-ink:light-dark(#8a5d00,#fbc549);--crit-ink:light-dark(#b42526,#ff7b7b);
+  --shadow:0 10px 30px rgba(10,30,45,.16),0 1px 3px rgba(10,30,45,.12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,.cond{font-family:"Barlow Semi Condensed",Barlow,sans-serif}
+h1{font-size:clamp(24px,2.6vw,34px);line-height:1.08;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,2.4vw,32px);line-height:1.1;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h3{font-size:19px;margin:0 0 4px;font-weight:600;line-height:1.2}
+p{margin:0 0 10px}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+.muted{color:var(--muted)}.small{font-size:14px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.btn:hover{border-color:var(--sign)}
+.btn.prim{background:var(--sign);color:var(--sign-ink);border-color:var(--sign)}
+.sign{display:inline-flex;align-items:center;gap:8px;background:var(--sign);color:var(--sign-ink);border-radius:6px;padding:3px 10px;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 1px 0 rgba(0,0,0,.2);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--sign)}
+.ic{width:12px;height:12px;display:inline-block;flex:none}
+.ic.ok{background:var(--good);border-radius:50%}
+.ic.justo{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ic.tarde{background:var(--crit);clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
+.ic.pend{background:var(--pend);border-radius:50%;box-shadow:0 0 0 1.5px light-dark(#fff,#55707e)}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+
+/* Cabecera */
+.top{padding:14px max(2vw,16px) 12px;border-bottom:1px solid var(--line)}
+.top .in{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;justify-content:space-between}
+.top .lead{max-width:900px}
+.top p{margin:4px 0 0;color:var(--muted);font-size:16px}
+.brand{font-weight:600;color:var(--sign);font-size:14px;margin-bottom:2px}
+.top .meta{font-size:14px;color:var(--muted);text-align:right;line-height:1.45}
+.top .meta b{color:var(--ink);font-weight:600}
+#err{display:none;margin:10px max(2vw,16px) 0;padding:10px 14px;border-radius:8px;background:light-dark(#fde8e8,#3a1717);color:var(--crit-ink);font-weight:500}
+
+/* Escenario a pantalla completa */
+.stage{position:relative;height:max(600px,calc(100vh - var(--hdr,110px)));max-height:1100px;overflow:hidden;background:var(--sea2)}
+.mapa{position:absolute;inset:0;touch-action:none;overflow:hidden}
+.mapboxgl-ctrl-bottom-right,.mapboxgl-ctrl-bottom-left{bottom:94px}
+.mapboxgl-ctrl-bottom-left{left:400px}
+.mk{pointer-events:none}
+.mapboxgl-marker{z-index:3}
+.mk .sign{font-size:15px;padding:2px 9px}
+.maperr{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--bg) 92%,transparent)}
+.maperr[hidden]{display:none}
+.maperr div{max-width:560px;font-size:17px}
+.maperr code{background:var(--panel);padding:1px 6px;border-radius:4px}
+.cargando{position:absolute;z-index:3;left:50%;bottom:104px;transform:translateX(-50%);padding:6px 12px;font-size:13px;color:var(--muted)}
+.cargando[hidden]{display:none}
+.glass{background:var(--glass);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:12px;box-shadow:var(--shadow)}
+.dock{position:absolute;z-index:4;left:14px;top:14px;bottom:104px;width:372px;display:flex;flex-direction:column;overflow:hidden;transition:transform .25s ease,opacity .25s}
+.dock.cerrado{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
+.tabbar{display:flex;align-items:center;border-bottom:1px solid var(--line);flex:none}
+.tabs{display:flex;gap:2px;padding:6px;overflow-x:auto;flex:1}
+.tabs button{flex:1 0 auto;min-height:40px;border:0;background:transparent;border-radius:7px;padding:6px 6px;font-weight:600;font-size:14px;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--sign);color:var(--sign-ink)}
+.tabs button:hover:not([aria-selected=true]){background:var(--sign-soft);color:var(--ink)}
+.tabp{flex:1;overflow:auto;padding:14px 16px 18px;overscroll-behavior:contain}
+.tabp[hidden]{display:none}
+.hide-dock{flex:none;width:34px;height:40px;margin-right:6px;border:0;border-radius:7px;background:transparent;font-size:22px;color:var(--muted)}
+.hide-dock:hover{background:var(--sign-soft);color:var(--ink)}
+.detail{position:absolute;z-index:4;right:72px;top:14px;width:370px;max-height:calc(100% - 118px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+.detail[hidden]{display:none}
+.detail .x{position:sticky;top:0;float:right;width:40px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;line-height:1;margin:-4px -6px 0 8px}
+.detail .kick{font-size:14px;color:var(--muted);margin:2px 0 8px}
+.mapctl{position:absolute;z-index:4;right:14px;top:14px;display:flex;flex-direction:column;gap:6px}
+.mapctl button{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font-size:22px;font-weight:600;padding:0;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mapctl button[aria-pressed=true]{background:var(--sign);color:var(--sign-ink)}
+.mapctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mapctl .sep{height:4px}
+.capas{position:absolute;z-index:6;right:70px;top:300px;width:250px;padding:10px 14px}
+.capas[hidden]{display:none}
+.capas label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
+.capas input{width:18px;height:18px;accent-color:var(--sign)}
+.timeline{position:absolute;z-index:4;left:14px;right:14px;bottom:14px;padding:10px 14px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.clock .t{font-family:"Barlow Semi Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1.05;white-space:nowrap}
+.clock .s{font-size:13px;color:var(--muted);white-space:nowrap}
+.play{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%}
+.play svg{width:18px;height:18px;fill:currentColor}
+.slider{position:relative;padding-bottom:16px}
+.slider input{width:100%;accent-color:var(--sign);height:28px;margin:0}
+.ticks{position:absolute;left:8px;right:8px;bottom:0;height:16px;font-size:12px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span::before{content:"";position:absolute;left:50%;top:-6px;height:5px;border-left:1px solid var(--muted);opacity:.6}
+.timeline select{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:15px}
+.legend{position:absolute;z-index:3;right:14px;bottom:104px;padding:8px 12px;font-size:13px;line-height:1.55}
+.legend div{display:flex;align-items:center;gap:8px}
+.detail:not([hidden]) ~ .legend{display:none}
+.legend .ln{width:16px;height:3px;border-radius:2px;display:inline-block}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;z-index:1;font-size:14px}
+.lbl.sea{font-style:italic;color:light-dark(#2f5c6c,#5f8a99);font-size:15px;transform:translate(-50%,-50%)}
+.lbl.pais{color:light-dark(#77705f,#7f939c);font-size:14px;transform:translate(-50%,-50%)}
+.lbl.prov{font-family:"Barlow Semi Condensed",sans-serif;font-weight:600;font-size:13px;color:light-dark(#6a5c43,#a9b9c1);transform:translate(-50%,-50%);text-shadow:0 0 3px light-dark(#f1e9d8,#2f3e46),0 0 6px light-dark(#f1e9d8,#2f3e46)}
+.lbl.prov.on{color:var(--sign);font-size:16px}
+.lbl.dest{font-size:12px;font-weight:600;color:var(--ink);transform:translate(-50%,-150%);background:var(--glass);padding:0 6px;border-radius:4px}
+.lbl .sign{font-size:14px;padding:2px 8px}
+#tip{position:absolute;z-index:8;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:14px;line-height:1.45;box-shadow:var(--shadow);max-width:290px;display:none}
+#tip b{font-family:"Barlow Semi Condensed",sans-serif;font-size:16px}
+.hint{position:absolute;z-index:3;left:50%;top:14px;transform:translateX(-50%);padding:6px 12px;font-size:13px;color:var(--muted);transition:opacity .6s}
+.nowebgl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+
+/* Contenido de pestañas y fichas */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.kpi .v{font-family:"Barlow Semi Condensed",sans-serif;font-size:28px;font-weight:700;line-height:1.05;white-space:nowrap}
+.kpi.big{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}
+.kpi.big .v{font-size:58px;color:var(--sign)}
+.kpi .k{font-size:14px;color:var(--muted)}
+.kpi .d{font-size:13px;color:var(--good-ink);font-weight:600}
+.buscar{display:flex;gap:6px;margin-top:14px}
+.buscar input,.filtro input{flex:1;min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.mini{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.mini .r{display:grid;grid-template-columns:minmax(0,1fr) 46px 74px;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.mini .r.on{font-weight:600}
+.mini .b{height:8px;border-radius:0 4px 4px 0;background:var(--sign)}
+.list{margin:8px 0 0;padding:0;list-style:none}
+.list li{border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;padding:9px 6px;cursor:pointer;border-radius:6px;font-size:15px;line-height:1.3}
+.list button:hover,.list button.on{background:var(--sign-soft)}
+.list button:focus-visible{outline:3px solid var(--sign);outline-offset:-3px}
+.list .n{font-weight:600}
+.list .sub{grid-column:2/-1;font-size:13px;color:var(--muted)}
+.list .r{text-align:right;white-space:nowrap;font-size:14px}
+.list .bar{grid-column:2/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px}
+.list .bar i{display:block;height:100%;background:var(--sign)}
+.filtro{display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg label{position:relative;text-align:center;font-size:13px;line-height:1.2;padding:6px 3px;min-height:40px;display:grid;place-items:center;cursor:pointer;border-left:1px solid var(--line)}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.seg label:has(input:checked){background:var(--sign);color:var(--sign-ink);font-weight:600}
+.seg label:has(input:focus-visible){outline:3px solid var(--sign);outline-offset:-3px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.stats div{background:var(--sign-soft);border-radius:8px;padding:8px 10px}
+.stats b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:22px;line-height:1.1;white-space:nowrap}
+.stats span{font-size:12px;color:var(--muted)}
+.stop{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35;align-items:start}
+.stop .ic{margin-top:4px}
+.stop .c{font-weight:600}
+.stop .t{text-align:right;white-space:nowrap}
+.stop button.lk{all:unset;cursor:pointer;font-weight:600;color:var(--sign)}
+.stop button.lk:hover{text-decoration:underline}
+.stop button.lk:focus-visible{outline:2px solid var(--sign)}
+.trip{margin-top:14px}
+.trip h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.trip .meta{font-size:14px;color:var(--muted);margin-bottom:4px}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.prog i{display:block;height:100%;background:var(--sign)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.acts .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-top:12px;font-size:15px}
+.field output{font-weight:600;white-space:nowrap}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--sign);height:28px}
+.field .help{grid-column:1/-1;font-size:13px;color:var(--muted);line-height:1.4}
+.field select{grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:15px}
+.file{display:block;margin-top:14px;font-size:14px}
+.file input{display:block;margin-top:6px;font-size:14px;max-width:100%}
+
+/* Bandas inferiores */
+.gwrap{overflow:auto;max-height:420px;margin-top:14px;border:1px solid var(--line);border-radius:8px}
+.gantt svg{display:block;width:100%}
+.gantt text{font:12px Barlow,sans-serif;fill:var(--muted)}
+.gantt .rowlbl{font-weight:600;fill:var(--ink)}
+.gantt .sel{fill:var(--sign-soft)}
+.gantt .hit{fill:transparent;cursor:pointer}
+.gkey{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.gkey span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:9px;border-radius:2px;display:inline-block}
+.cmp{margin-top:18px;border-top:2px solid var(--ink)}
+.cmp .r{display:grid;grid-template-columns:minmax(170px,1.3fr) minmax(0,1fr) minmax(0,1fr) repeat(3,minmax(90px,.55fr)) auto;gap:10px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cmp .r.h{font-size:14px;color:var(--muted);padding:8px 0}
+.cmp .r.on{background:var(--sign-soft)}
+.cmp .nm{font-weight:600;padding-left:8px}
+.bar{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.bar i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--sign);flex:none}
+.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:14px;white-space:nowrap;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px;margin-top:16px}
+.notes p{max-width:68ch}
+.notes h3{font-size:20px}
+.foot{font-size:14px;color:var(--muted);padding:18px max(4vw,16px) 28px;border-top:1px solid var(--line)}
+
+@media (max-width:1100px){.detail{width:330px}.dock{width:320px}}
+@media (max-width:860px){
+  .top .meta{text-align:left}
+  .stage{height:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;background:var(--bg)}
+  .mapa{position:relative;height:64vh;min-height:380px;order:1;background:var(--sea2)}
+  .mapboxgl-ctrl-bottom-right,.mapboxgl-ctrl-bottom-left{bottom:0}.mapboxgl-ctrl-bottom-left{left:0}
+  .cargando{bottom:10px}
+  .timeline{position:static;order:2;margin:8px 10px 0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"play clock vel" "slider slider slider";box-shadow:none}
+  .timeline .play{grid-area:play}.timeline .clock{grid-area:clock}.timeline select{grid-area:vel}.timeline .slider{grid-area:slider}
+  .clock .t{font-size:20px}.clock .s{white-space:normal}
+  .detail{position:static;order:3;width:auto;max-height:none;margin:10px;box-shadow:none}
+  .dock{position:static;order:4;width:auto;margin:10px;max-height:none;box-shadow:none}
+  .dock.cerrado{transform:none;opacity:1;pointer-events:auto}
+  #bHideDock,#bHideDock+.sep{display:none}
+  .tabp{overflow:visible}
+  .legend{bottom:10px;right:10px;font-size:12px;padding:6px 9px}
+  .mapctl{right:10px;top:10px}.mapctl button{width:42px;height:42px}
+  .capas{right:60px;top:10px}
+  .hint{display:none}
+  .notes{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  .cmp .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px}
+  .cmp .r.h{display:none}
+  .cmp .r>*::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400}
+  .cmp .nm{grid-column:1/-1}
+  .cmp .bar{overflow:hidden}.cmp .bar i{max-width:55%}
+  table{font-size:13px}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){.dock{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="lead">
+      <div class="brand">IA Delivery SL, simulador de rutas de reparto</div>
+      <h1 id="titulo">Calculando la flota mínima…</h1>
+      <p id="subtitulo">Leyendo pedidos y destinos de la base de datos.</p>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+</header>
+<div id="err" role="alert"></div>
+
+<section class="stage" id="stage" aria-label="Mapa 3D de las rutas de reparto">
+  <div class="mapa" id="mapa"></div>
+  <div id="tip" role="status"></div>
+  <div class="maperr" id="mapErr" hidden><div id="mapErrTxt"></div></div>
+  <div class="hint glass" id="hint">Arrastra para moverte, rueda o doble clic para acercar, clic derecho y arrastrar para girar e inclinar</div>
+  <div class="cargando glass" id="cargando" hidden></div>
+
+  <aside class="dock glass" id="dock" aria-label="Panel de navegación">
+    <div class="tabbar"><div class="tabs" role="tablist" aria-label="Secciones">
+      <button role="tab" id="t-resumen" aria-controls="p-resumen" aria-selected="true">Resumen</button>
+      <button role="tab" id="t-provincias" aria-controls="p-provincias" aria-selected="false">Provincias</button>
+      <button role="tab" id="t-entregas" aria-controls="p-entregas" aria-selected="false">Entregas</button>
+      <button role="tab" id="t-camiones" aria-controls="p-camiones" aria-selected="false">Camiones</button>
+      <button role="tab" id="t-escenario" aria-controls="p-escenario" aria-selected="false">Ajustes</button>
+    </div></div>
+    <div class="tabp" role="tabpanel" id="p-resumen" aria-labelledby="t-resumen">
+      <div class="kpis" id="kpis"></div>
+      <form class="buscar" id="fBuscar" role="search">
+        <label for="qPedido" class="sr">Buscar pedido por número</label>
+        <input id="qPedido" inputmode="numeric" placeholder="Buscar pedido, p. ej. 42" autocomplete="off">
+        <button class="btn" type="submit">Buscar</button>
+      </form>
+      <div class="mini" id="mini"></div>
+    </div>
+    <div class="tabp" role="tabpanel" id="p-provincias" aria-labelledby="t-provincias" hidden>
+      <div class="muted small" id="provSub"></div>
+      <ul class="list" id="lProv"></ul>
+    </div>
+    <div class="tabp" role="tabpanel" id="p-entregas" aria-labelledby="t-entregas" hidden>
+      <div class="filtro">
+        <label for="qDest" class="sr">Filtrar puntos de entrega</label>
+        <input id="qDest" placeholder="Ciudad, provincia o nº de pedido" autocomplete="off">
+        <div class="seg" role="radiogroup" aria-label="Estado de la entrega">
+          <label><input type="radio" name="fe" value="todas" checked>Todas</label>
+          <label><input type="radio" name="fe" value="pend">Pendientes</label>
+          <label><input type="radio" name="fe" value="ok">Entregadas</label>
+          <label><input type="radio" name="fe" value="tarde">Tarde</label>
+        </div>
+      </div>
+      <div class="muted small" id="destSub" style="margin-top:8px"></div>
+      <ul class="list" id="lDest"></ul>
+    </div>
+    <div class="tabp" role="tabpanel" id="p-camiones" aria-labelledby="t-camiones" hidden>
+      <div class="muted small" id="camSub"></div>
+      <ul class="list" id="lCam"></ul>
+    </div>
+    <div class="tabp" role="tabpanel" id="p-escenario" aria-labelledby="t-escenario" hidden>
+      <div class="muted small">Cambia un valor y el plan se recalcula al momento.</div>
+      <div class="seg s3" role="radiogroup" aria-label="Algoritmo" style="margin-top:10px">
+        <label><input type="radio" name="algoritmo" value="ahorros">Ahorros + mejora</label>
+        <label><input type="radio" name="algoritmo" value="vecino">Vecino más cercano</label>
+        <label><input type="radio" name="algoritmo" value="directo">Un camión por pedido</label>
+      </div>
+      <div id="campos"></div>
+      <div class="field"><label for="distancias">Distancias</label><span></span>
+        <select id="distancias">
+          <option value="carretera">Por carretera real (camión, OpenRouteService)</option>
+          <option value="recta">Línea recta × factor de carretera</option>
+        </select>
+      </div>
+      <div class="field"><label for="modeloCaducidad">Cómo se calcula la caducidad</label><span></span>
+        <select id="modeloCaducidad">
+          <option value="sincronizada">Fabricación sincronizada</option>
+          <option value="literal">Fórmula literal del enunciado</option>
+        </select>
+        <span class="help">Con la fórmula literal ningún pedido llega a tiempo con estos datos (ver notas al final).</span>
+      </div>
+      <div class="acts"><button class="btn" type="button" id="bReset">Restablecer valores</button></div>
+      <label class="file">Cargar otra base de datos exportada (.sql de BDIADelivery)
+        <input type="file" id="fSQL" accept=".sql,.txt,.json">
+      </label>
+    </div>
+  </aside>
+
+  <aside class="detail glass" id="detail" hidden aria-live="polite">
+    <button class="x" type="button" id="bClose" aria-label="Cerrar ficha">×</button>
+    <div id="detBody"></div>
+  </aside>
+
+  <div class="mapctl" role="toolbar" aria-label="Controles del mapa">
+    <button class="glass" type="button" id="bHideDock" aria-pressed="true" aria-label="Mostrar u ocultar el panel" title="Panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <div class="sep"></div>
+    <button class="glass" type="button" id="zIn" aria-label="Acercar" title="Acercar">+</button>
+    <button class="glass" type="button" id="zOut" aria-label="Alejar" title="Alejar">−</button>
+    <button class="glass" type="button" id="vPen" aria-label="Ver toda la península" title="Ver toda la península"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="glass" type="button" id="vCat" aria-label="Acercar a Cataluña (Mataró)" title="Acercar a Mataró"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.3-7-11a7 7 0 1114 0c0 4.7-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+    <button class="glass" type="button" id="v3d" aria-pressed="true" aria-label="Vista inclinada en 3D o vista desde arriba" title="3D / 2D" style="font-size:15px;font-weight:700">3D</button>
+    <button class="glass" type="button" id="vSeg" aria-pressed="false" aria-label="Seguir al camión seleccionado" title="Seguir camión"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <button class="glass" type="button" id="vCapas" aria-expanded="false" aria-controls="capas" aria-label="Capas del mapa" title="Capas"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  </div>
+  <div class="capas glass" id="capas" hidden>
+    <label><input type="checkbox" id="cRutas" checked>Rutas</label>
+    <label><input type="checkbox" id="cDemanda" checked>Provincias según unidades pedidas</label>
+    <label><input type="checkbox" id="cNombres" checked>Nombres de provincias y destinos</label>
+    <label><input type="checkbox" id="cLuz" checked>Luz según la hora de la simulación</label>
+    <label><input type="checkbox" id="cClientes">Los 1.500 centros de clientes</label>
+  </div>
+
+  <div class="legend glass" aria-label="Leyenda">
+    <div><span class="ic pend"></span>Punto de entrega pendiente</div>
+    <div><span class="ic ok"></span>Entregado en plazo</div>
+    <div><span class="ic justo"></span>Ruta justa, menos de 6 h de margen</div>
+    <div><span class="ic tarde"></span>Fuera de plazo</div>
+    <div><span class="ln" style="background:linear-gradient(90deg,var(--demand-lo),var(--demand-hi));height:8px;width:22px"></span>Más azul, más unidades pedidas</div>
+  </div>
+
+  <div class="timeline glass" aria-label="Línea de tiempo">
+    <button class="btn play prim" id="bPlay" type="button" aria-label="Pausar"><svg viewBox="0 0 20 20" id="icPlay"></svg></button>
+    <div class="clock"><div class="t" id="reloj">—</div><div class="s" id="relojSub">—</div></div>
+    <div class="slider"><input type="range" id="rT" min="0" max="72" step="0.05" value="0" aria-label="Momento de la simulación"><div class="ticks" id="ticks"></div></div>
+    <select id="sVel" aria-label="Velocidad de reproducción">
+      <option value="1">1 h/s</option>
+      <option value="3" selected>3 h/s</option>
+      <option value="6">6 h/s</option>
+      <option value="12">12 h/s</option>
+    </select>
+  </div>
+</section>
+
+<section class="band" id="flota">
+  <div class="wrap">
+    <h2 id="ganttTit">Planificación de la flota</h2>
+    <p class="muted" style="max-width:72ch">Una fila por camión y una barra por viaje. Pulsa una barra para ver ese camión en el mapa.</p>
+    <div class="gwrap"><div class="gantt" id="gantt"><svg id="gsvg" aria-label="Planificación de la flota"></svg></div></div>
+    <div class="gkey">
+      <span><i class="sw" style="background:var(--good)"></i>Conduciendo, viaje en plazo</span>
+      <span><i class="sw" style="background:var(--warn)"></i>Viaje justo</span>
+      <span><i class="sw" style="background:var(--crit)"></i>Fuera de plazo</span>
+      <span><i class="sw" style="background:var(--good);opacity:.32"></i>Pausa o descanso del conductor</span>
+      <span><i class="sw" style="background:var(--ink)"></i>Descarga</span>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="comparativa" style="padding-top:0">
+  <div class="wrap">
+    <h2 id="cmpTit">Comparativa de algoritmos</h2>
+    <p class="muted" style="max-width:72ch">Los tres algoritmos con el mismo escenario.</p>
+    <div class="cmp" id="cmp"></div>
+  </div>
+</section>
+
+<section class="band" id="viajes" style="padding-top:0">
+  <div class="wrap">
+    <h2>Viajes del plan</h2>
+    <p class="muted">Cada fila es un viaje de ida y vuelta desde Mataró. Pulsa una para verla en el mapa.</p>
+    <div class="scroll"><table id="tViajes"><thead><tr>
+      <th>Viaje</th><th>Camión</th><th>Ruta</th><th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Carga</th><th class="n">Km</th><th class="n">Coste</th><th>Sale</th><th>Vuelve</th><th class="n">Margen mín.</th><th>Estado</th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" id="notas" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Qué hay detrás del cálculo</h2>
+    <div class="notes" id="notasBody"></div>
+  </div>
+</section>
+<footer class="foot">Datos: volcado BDIADelivery_MySQL (pedidos, líneas, productos y destinos). Distancias por carretera: OpenRouteService (perfil camión), con datos de OpenStreetMap. Mapa y trazado de las carreteras: Mapbox. Capas de datos: deck.gl. Provincias: IGN (es-atlas).</footer>
+
+<script src="config.js"></script>
+<script src="vendor/mapbox-gl.js"></script>
+<script src="vendor/deck.min.js"></script>
+<script src="motor-rutas.js"></script>
+<script src="carreteras.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
