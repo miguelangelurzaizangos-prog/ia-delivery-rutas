@@ -153,8 +153,15 @@ function colorRelleno() {
   return ['case', st('sel'), '#1f4e96', st('hover'), '#6f9fd8', demanda];
 }
 function capasMapbox() {
-  // Imagen de satélite de Mapbox debajo de carreteras y nombres del mapa (vista híbrida)
-  map.addSource('sat', { type: 'raster', url: 'mapbox://mapbox.satellite', tileSize: 256 });
+  // Imagen de satélite de Mapbox debajo de carreteras y nombres del mapa (vista híbrida).
+  // Se pide por la API de teselas estáticas (estilo satellite-v9): con algunos tokens gratuitos
+  // la ruta mapbox://mapbox.satellite (API v4) responde 429 a todas las teselas y no se ve nada.
+  // Teselas de 512 px, y al doble de resolución en pantallas con escalado, para que se vea nítido.
+  const hd = (window.devicePixelRatio || 1) > 1 ? '@2x' : '';
+  map.addSource('sat', {
+    type: 'raster', tileSize: 512, maxzoom: 19, attribution: '© Mapbox © Maxar',
+    tiles: [`https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}${hd}?access_token=${mapboxgl.accessToken}`]
+  });
   map.addLayer({ id: 'sat', type: 'raster', source: 'sat', slot: 'bottom', layout: { visibility: capas.satelite ? 'visible' : 'none' },
     paint: { 'raster-emissive-strength': 0.55, 'raster-saturation': -0.1, 'raster-contrast': 0.05 } });
   map.addSource('prov', { type: 'geojson', data: geojsonProvincias() });
@@ -1486,7 +1493,7 @@ async function iniciar() {
 new MutationObserver(() => dibujarGantt()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => dibujarGantt());
 addEventListener('resize', () => { if (map) map.easeTo({ padding: relleno(), duration: 0 }); });
-window.IAD = { exportarTrazados: () => CR.exportar(), proyectar: ll => (map ? map.project(ll) : null), puntoViaje: (num, k, f) => { const g = viajesGeo.find(g => g.v.num === num), pi = g?.piernas[k]; return pi ? CR.puntoEn(pi.pts, pi.cum, f).p : null; }, irA: h => { simT = clamp(h, 0, PLAN.kpi.finH); playing = false; botonPlay(); }, estado: () => ({ simT, viajes: viajesGeo.length, reales: viajesGeo.filter(g => g.real).length, luz: luzActual }),
+window.IAD = { mapa: () => map, exportarTrazados: () => CR.exportar(), proyectar: ll => (map ? map.project(ll) : null), puntoViaje: (num, k, f) => { const g = viajesGeo.find(g => g.v.num === num), pi = g?.piernas[k]; return pi ? CR.puntoEn(pi.pts, pi.cum, f).p : null; }, irA: h => { simT = clamp(h, 0, PLAN.kpi.finH); playing = false; botonPlay(); }, estado: () => ({ simT, viajes: viajesGeo.length, reales: viajesGeo.filter(g => g.real).length, luz: luzActual }),
   depurar: () => { const o = camVis.find(o => sel && o.c.id === sel.id) || camVis[0]; const vp = overlay?._deck?.getViewports?.()[0]; return { pos: o.pos, mapbox: map.project(o.pos), deck: vp ? vp.project(o.pos) : null, padding: map.getPadding(), deckVS: overlay?._deck?.props?.viewState || null }; } };
 iniciar();
 }
