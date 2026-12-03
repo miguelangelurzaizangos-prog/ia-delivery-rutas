@@ -36,3 +36,22 @@ const p = M.planificar(data, {});
 console.log('t0', p.esc.t0.toString(), 'limite ejemplo', p.esc.nodos[0].limiteH, 'caduca', p.esc.nodos[0].caducaH);
 console.log('margenes', p.viajes.map(v => v.margenMin.toFixed(0)).join(' '));
 console.log('estados', p.viajes.map(v => v.estado).join(' '));
+
+// Tiempos reales por carretera + hora punta: tacógrafo y continuidad de los tramos
+data.distancias = require('../web/data/distancias.json');
+for (const trafico of ['no', 'normal', 'intenso']) {
+  const plan = M.planificar(data, { trafico });
+  check(plan, 'carretera, tráfico ' + trafico);
+  for (const v of plan.viajes) {
+    let seg = 0, dia = 0;
+    v.sim.tramos.forEach((tr, i) => {
+      const h = tr.t1 - tr.t0;
+      if (tr.tipo === 'conduce') { seg += h; dia += h; assert(seg <= plan.P.maxSeguida + 1e-6 && dia <= plan.P.maxDia + 1e-6, 'tacógrafo'); }
+      if (tr.tipo === 'pausa') { assert(h >= plan.P.pausa - 1e-9); seg = 0; }
+      if (tr.tipo === 'descanso') { seg = 0; dia = 0; }
+      const prev = v.sim.tramos[i - 1];
+      if (prev) { assert(Math.abs(prev.t1 - tr.t0) < 1e-6, 'tramos seguidos'); if (prev.pierna === tr.pierna) assert(Math.abs(prev.f1 - tr.f0) < 1e-6, 'avance continuo'); }
+    });
+  }
+  console.log('   atascos', plan.kpi.horasTrafico.toFixed(1) + ' h', 'velocidad media', plan.kpi.velMedia.toFixed(1) + ' km/h', 'tacógrafo OK');
+}

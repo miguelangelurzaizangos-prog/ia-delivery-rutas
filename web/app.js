@@ -31,7 +31,7 @@ let simT = 5, playing = !reduced, speed = 3, follow = false;
 let sel = null;            // { tipo: 'camion' | 'prov' | 'dest', id }
 let hover = null;
 let tab = 'resumen';
-const capas = { rutas: true, demanda: true, nombres: true, clientes: false, luz: true };
+const capas = { rutas: true, demanda: true, nombres: true, clientes: false, luz: true, trafico: true };
 const stage = $('#stage'), tip = $('#tip');
 new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', $('.top').offsetHeight + 'px')).observe($('.top'));
 
@@ -198,7 +198,11 @@ let destList = [], destIdx = new Map();   // puntos de entrega
 let viajesGeo = [];                        // un objeto por viaje con su trazado y tiempos
 let camVis = [];                           // un objeto por camión con su posición actual
 let versionEstados = 0, versionSel = 0;
-let cacheEstela = { v: -1, datos: [] };
+let cacheEstela = { v: -1, datos: [] }, cacheTrafico = { paso: null, plan: null, datos: [] };
+/** Cómo está cada área metropolitana en la hora t: nivel 0 (fluido) a 1 (pico). */
+function estadoAreas(t) {
+  return M.AREAS.map((a, z) => { const m = M.multiplicador(PLAN.esc, z, t); return Object.assign({ z, m, nivel: clamp((m - 1) / (a.pico - 1), 0, 1) }, a); });
+}
 
 function construirDatosMapa() {
   if (mkMataro) mkMataro.remove();
@@ -311,7 +315,8 @@ function estadoCamion(c, t) {
   const g = geoDeViaje(v), pi = g?.piernas[tr.pierna];
   const { p, ang } = pi ? CR.puntoEn(pi.pts, pi.cum, f) : { p: [tr.a.lon + (tr.b.lon - tr.a.lon) * f, tr.a.lat + (tr.b.lat - tr.a.lat) * f], ang: 0 };
   const destino = tr.b.ciudad ? `${tr.b.ciudad} (${tr.b.prov || ''})` : 'Mataró';
-  const texto = { conduce: `Conduciendo hacia ${destino}`, pausa: 'Pausa de 45 min del conductor', descanso: 'Descanso diario del conductor', descarga: `Descargando en ${destino}` }[tr.tipo];
+  let texto = { conduce: `Conduciendo hacia ${destino}`, pausa: 'Pausa de 45 min del conductor', descanso: 'Descanso diario del conductor', descarga: `Descargando en ${destino}` }[tr.tipo];
+  if (tr.tipo === 'conduce' && tr.m >= 1.12 && M.AREAS[tr.z]) texto += tr.m >= 1.45 ? `. Retenciones en ${M.AREAS[tr.z].nombre}, hora punta` : `. Tráfico denso en ${M.AREAS[tr.z].nombre}`;
   const hechas = v.sim.llegadas.filter(x => x <= t).length;
   return { enBase: false, pos: p, ang, texto, v, tipo: tr.tipo, hechas, prog: (t - v.sim.inicioH) / (v.sim.finH - v.sim.inicioH) };
 }
@@ -373,6 +378,18 @@ function capasDeck() {
     id: 'clientes', data: DATA.todosDestinos, getPosition: d => [d[2], d[1]], radiusUnits: 'pixels', getRadius: 2.2,
     getFillColor: [70, 80, 90, 150]
   }));
+  // Tráfico: cada área metropolitana se enciende en ámbar o rojo cuando está en hora punta
+  if (capas.trafico && P.trafico !== 'no' && PLAN) {
+    const paso = Math.round(simT * 12);           // se recalcula cada 5 minutos de simulación
+    if (cacheTrafico.paso !== paso || cacheTrafico.plan !== PLAN) cacheTrafico = { paso, plan: PLAN, datos: estadoAreas(simT) };
+    L.push(new deck.ScatterplotLayer({
+      id: 'trafico', data: cacheTrafico.datos, getPosition: a => [a.lon, a.lat], radiusUnits: 'meters', getRadius: a => a.r * 1000,
+      stroked: true, filled: true, lineWidthUnits: 'pixels', getLineWidth: 1.5, pickable: true,
+      getFillColor: a => [...(a.nivel > 0.55 ? RGB.tarde : RGB.justo), Math.round(85 * a.nivel)],
+      getLineColor: a => [...(a.nivel > 0.55 ? RGB.tarde : a.nivel > 0.12 ? RGB.justo : [120, 130, 140]), a.nivel > 0.12 ? 220 : 90],
+      updateTriggers: { getFillColor: [paso], getLineColor: [paso] }
+    }));
+  }
   if (capas.rutas) {
     L.push(new deck.PathLayer({
       id: 'rutas', data: viajesGeo, getPath: g => g.path, widthUnits: 'pixels', capRounded: true, jointRounded: true,
@@ -496,7 +513,7 @@ $('#vSeg').onclick = () => {
   if (follow) { const o = camVis.find(o => o.c.id === sel.id); if (o?.pos) volarA(o.pos, 9.5, 60); }
 };
 $('#vCapas').onclick = e => { const p = $('#capas'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', String(!p.hidden)); };
-[['cRutas', 'rutas'], ['cDemanda', 'demanda'], ['cNombres', 'nombres'], ['cClientes', 'clientes'], ['cLuz', 'luz']].forEach(([id, k]) => {
+[['cRutas', 'rutas'], ['cDemanda', 'demanda'], ['cNombres', 'nombres'], ['cClientes', 'clientes'], ['cLuz', 'luz'], ['cTrafico', 'trafico']].forEach(([id, k]) => {
   const el = $('#' + id); if (!el) return;
   el.checked = capas[k];
   el.addEventListener('change', e => { capas[k] = e.target.checked; actualizarProvincias(); aplicarLuz(); });
@@ -505,11 +522,16 @@ $('#vCapas').onclick = e => { const p = $('#capas'); p.hidden = !p.hidden; e.cur
 /* ==========================================================================
    RATÓN: qué hay debajo del puntero
    ========================================================================== */
-function pick(point) {
+function pick(point, paraClic) {
   const info = overlay?.pickObject({ x: point.x, y: point.y, radius: 6, layerIds: ['camiones', 'dest-base', 'destinos'] });
   if (info?.object) {
     if (info.layer.id === 'camiones') return { tipo: 'camion', id: info.object.c.id };
     return { tipo: 'dest', id: info.object.dest };
+  }
+  // Las áreas de tráfico solo dan información al pasar el ratón; al pulsar se elige la provincia de debajo
+  if (!paraClic) {
+    const a = overlay?.pickObject({ x: point.x, y: point.y, radius: 0, layerIds: ['trafico'] });
+    if (a?.object && a.object.nivel > 0.12) return { tipo: 'area', id: a.object.z };
   }
   const f = map?.getLayer('prov-fill') ? map.queryRenderedFeatures(point, { layers: ['prov-fill'] })[0] : null;
   if (f) return { tipo: 'prov', id: f.properties.n };
@@ -523,6 +545,10 @@ function mostrarTip(html, pt) {
   tip.style.top = clamp(y + 14, 8, r.height - tip.offsetHeight - 8) + 'px';
 }
 function tipDe(h) {
+  if (h.tipo === 'area') {
+    const a = estadoAreas(simT)[h.id], extra = Math.round((a.m - 1) * 100);
+    return `<b>${esc(a.nombre)}: ${a.nivel > 0.55 ? 'hora punta' : 'tráfico denso'}</b><div>Cruzar el área cuesta un ${extra} % más de tiempo ahora mismo.</div><div class="muted">Según la hora y el día de la semana</div>`;
+  }
   if (h.tipo === 'camion') { const o = camVis.find(o => o.c.id === h.id); return `<b>Camión ${esc(h.id)}</b><div>${esc(o?.st?.texto || '')}</div><div class="muted">Pulsa para ver su ruta</div>`; }
   if (h.tipo === 'dest') {
     const d = destList[destIdx.get(h.id)];
@@ -544,7 +570,7 @@ function engancharRaton() {
   });
   map.on('mouseout', () => { tip.style.display = 'none'; if (hover) { hover = null; estadosProvincias(); versionSel++; } });
   map.on('click', e => {
-    const h = pick(e.point), pt = e.point;
+    const h = pick(e.point, true), pt = e.point;
     clearTimeout(tClic);
     tClic = setTimeout(() => {
       tip.style.display = 'none';
@@ -609,7 +635,7 @@ function fichaCamion(id) {
   <div class="stats"><div><b>${c.viajes.length}</b><span>${c.viajes.length === 1 ? 'viaje' : 'viajes'}</span></div><div><b>${nf0.format(km)}</b><span>km</span></div><div><b>${eur.format(km * PLAN.P.costeKm)}</b><span>coste</span></div></div>
   <div class="acts"><button class="btn prim" type="button" data-act="seguir">Seguir camión</button><button class="btn" type="button" data-act="centrar">Ver ruta completa</button></div>` +
   c.viajes.map(v => `<div class="trip"><h3><span>Viaje ${v.num}</span><span class="st small"><span class="ic ${v.estado}"></span>${ESTADO[v.estado]}</span></h3>
-    <div class="meta">Sale ${esc(cuando(v.sim.inicioH))}, vuelve ${esc(cuando(v.sim.finH))}. ${nf0.format(v.sim.u)} uds (${nf0.format(v.sim.u / PLAN.P.capacidad * 100)} % de carga), ${nf0.format(v.sim.km)} km.</div>
+    <div class="meta">Sale ${esc(cuando(v.sim.inicioH))}, vuelve ${esc(cuando(v.sim.finH))}. ${nf0.format(v.sim.u)} uds (${nf0.format(v.sim.u / PLAN.P.capacidad * 100)} % de carga), ${nf0.format(v.sim.km)} km${v.sim.horasTrafico >= 1 / 60 ? `, ${esc(horas(v.sim.horasTrafico))} en atascos` : ''}.</div>
     ${v.paradas.map(p => lineaParada(p, false)).join('')}</div>`).join('');
 }
 function fichaProvincia(n) {
@@ -747,7 +773,9 @@ function pintarResumen() {
     <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km recorridos</div>${ahorroKm > 0.005 ? `<div class="d">${nf0.format(ahorroKm * 100)} % menos km</div>` : ''}</div>
     <div class="kpi"><div class="v">${eur.format(k.coste)}</div><div class="k">coste de transporte</div></div>
     <div class="kpi"><div class="v" style="color:${tarde ? 'var(--crit-ink)' : 'var(--good-ink)'}">${k.aTiempo}/${k.pedidos}</div><div class="k">pedidos en plazo</div></div>
-    <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>`;
+    <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>
+    <div class="kpi"><div class="v">${esc(horas(k.horasTrafico))}</div><div class="k">perdidas en atascos</div></div>
+    <div class="kpi"><div class="v">${nf0.format(k.velMedia)} km/h</div><div class="k">velocidad media real</div></div>`;
   const algs = ['ahorros', 'vecino', 'directo'];
   const maxF = Math.max(...algs.map(a => CMP[a].kpi.flota)), maxK = Math.max(...algs.map(a => CMP[a].kpi.km));
   $('#mini').innerHTML = `<div class="small muted" style="margin-bottom:4px">Camiones necesarios según el algoritmo</div>` + algs.map(a => `<div class="r ${a === P.algoritmo ? 'on' : ''}"><span>${M.ALGORITMOS[a].nombre}</span><span class="b" style="width:${(CMP[a].kpi.flota / maxF * 100).toFixed(0)}%"></span><span class="num">${CMP[a].kpi.flota}</span></div>`).join('');
@@ -799,7 +827,10 @@ function pintarNotas() {
   <p>Cada pedido va entero en un solo camión. El algoritmo de ahorros (Clarke-Wright) parte de un viaje por pedido y va uniendo los que más kilómetros ahorran al compartir camión, siempre que quepan y lleguen antes de su fecha límite. Después, 2-opt reordena las paradas de cada viaje y se prueban cambios de pedidos entre viajes.</p>
   <p>Por último se reparten los viajes entre camiones: un camión que vuelve a Mataró puede cargar (${esc(horas(PLAN.P.carga))}) y hacer otro viaje si los pedidos siguen llegando a tiempo. Ese reparto es lo que da la flota mínima.</p></div>
   <div><h3>Supuestos del simulador</h3>
-  <p>${PLAN.kpi.fuente === 'carretera' ? 'Distancias reales por carretera con perfil de camión, calculadas con OpenRouteService (los km de acceso desde la carretera hasta cada almacén incluidos). El tiempo sale de dividir esos km entre la velocidad media.' : `Distancia por carretera estimada como línea recta × ${PLAN.P.factorCarretera.toFixed(2).replace('.', ',')}.`} Velocidad media ${nf0.format(PLAN.P.velocidad)} km/h y coste constante de ${nf1.format(PLAN.P.costeKm)} €/km, como pide el enunciado. Flota homogénea de ${nf0.format(PLAN.P.capacidad)} unidades por camión.</p>
+  <p>${PLAN.kpi.fuente === 'carretera' ? 'Distancias reales por carretera con perfil de camión, calculadas con OpenRouteService (los km de acceso desde la carretera hasta cada almacén incluidos).' : `Distancia por carretera estimada como línea recta × ${PLAN.P.factorCarretera.toFixed(2).replace('.', ',')}.`} ${PLAN.kpi.tiempos !== 'media'
+    ? `El tiempo de cada tramo es el que tarda un camión por esas carreteras según OpenRouteService (autovía, nacional, travesías), sin pasar nunca de ${nf0.format(PLAN.P.velMax)} km/h de media: la DGT limita los camiones a 90 km/h en autovía y 80 en carretera convencional. Sale una media real de ${nf0.format(PLAN.kpi.velMedia)} km/h.`
+    : `El tiempo sale de dividir los km entre una velocidad media de ${nf0.format(PLAN.P.velocidad)} km/h, como pide el enunciado.`} Coste constante de ${nf1.format(PLAN.P.costeKm)} €/km. Flota homogénea de ${nf0.format(PLAN.P.capacidad)} unidades por camión.</p>
+  <p>${PLAN.P.trafico === 'no' ? 'El tráfico está desactivado: todos los tramos van a su ritmo normal a cualquier hora.' : `Hora punta: al cruzar ${M.AREAS.length} áreas metropolitanas (Madrid, Barcelona, Valencia, Sevilla…) el camión va más lento según la hora y el día. En pleno pico, cruzar Madrid, Barcelona o Valencia cuesta un 85 % más de tiempo${PLAN.P.trafico === 'intenso' ? ', y con tráfico intenso aún más' : ''}. Los picos son de 7:30 a 9:30 y de 17:30 a 19:30 en laborables; el viernes por la tarde empieza a las 14:00, y los domingos y festivos hay retenciones de vuelta a las ciudades por la tarde. Valores calibrados con el TomTom Traffic Index 2025, que da a Valencia y Barcelona un 41 % de congestión media. En este plan los atascos suman ${esc(horas(PLAN.kpi.horasTrafico))} de conducción.`}</p>
   <p>Un conductor por viaje con descansos de la normativa europea: pausa de 45 min cada 4,5 h, como máximo ${nf1.format(PLAN.P.maxDia)} h de conducción al día y 11 h de descanso. ${esc(horas(PLAN.P.descarga))} de descarga por parada. Los camiones salen a las ${PLAN.P.horaSalida}:00 del día en que el pedido está listo.</p></div>`;
 }
 
@@ -829,6 +860,8 @@ function dibujarGantt() {
         const x1 = gx(tr.t0), w = Math.max(0.6, gx(tr.t1) - x1);
         const fill = tr.tipo === 'descarga' ? ink : col[v.estado], op = tr.tipo === 'pausa' || tr.tipo === 'descanso' ? .32 : 1;
         s += `<rect x="${x1.toFixed(1)}" y="${y + 4}" width="${w.toFixed(1)}" height="${rowH - 8}" fill="${fill}" fill-opacity="${op}" rx="1"/>`;
+        // Rato en atasco: raya roja debajo de la barra
+        if (tr.tipo === 'conduce' && tr.m >= 1.2) s += `<rect x="${x1.toFixed(1)}" y="${y + rowH - 4}" width="${Math.max(1.5, w).toFixed(1)}" height="2.5" fill="${col.tarde}"/>`;
       }
       s += `<rect class="hit" data-v="${v.num}" data-c="${c.id}" x="${gx(v.sim.inicioH).toFixed(1)}" y="${y}" width="${(gx(v.sim.finH) - gx(v.sim.inicioH)).toFixed(1)}" height="${rowH}"/>`;
     }
@@ -853,7 +886,8 @@ gsvg.addEventListener('pointerleave', () => { gtip.style.display = 'none'; });
 /* ---------- Escenario ---------- */
 const CAMPOS = [
   ['capacidad', 'Capacidad del camión', 10000, 60000, 1000, v => `${nf0.format(v)} uds`, 'Un pedido nunca se parte: tiene que caber entero.'],
-  ['velocidad', 'Velocidad media', 50, 90, 1, v => `${v} km/h`],
+  ['velocidad', 'Velocidad media', 50, 90, 1, v => `${v} km/h`, 'Todos los tramos a la misma velocidad, como dice el enunciado.'],
+  ['velMax', 'Velocidad máxima del camión', 60, 90, 1, v => `${v} km/h`, 'La DGT limita los camiones a 90 km/h en autovía y a 80 en carretera convencional.'],
   ['costeKm', 'Coste por kilómetro', 0.5, 3, 0.05, v => `${nf1.format(v)} €/km`],
   ['vidaResidual', 'Vida útil que debe quedar al entregar', 0, 0.9, 0.05, v => `${nf0.format(v * 100)} %`, 'Más alto = plazos más cortos y más camiones.'],
   ['factorCarretera', 'Factor de carretera', 1, 1.6, 0.01, v => `× ${v.toFixed(2).replace('.', ',')}`, 'Km por carretera frente a km en línea recta.'],
@@ -870,12 +904,22 @@ function sincronizarForm() {
   $('#distancias').value = P.distancias || 'carretera';
   $('#distancias').disabled = !DATA?.distancias;
   $('#p_factorCarretera').closest('.field').style.display = DATA?.distancias && P.distancias !== 'recta' ? 'none' : '';
+  // El tiempo real por tramo solo existe si las distancias también son las reales
+  const hayTiempoReal = !!DATA?.distancias?.horas && P.distancias !== 'recta';
+  $('#tiempos').value = hayTiempoReal ? P.tiempos : 'media';
+  $('#tiempos').disabled = !hayTiempoReal;
+  const real = hayTiempoReal && P.tiempos === 'carretera';
+  $('#p_velocidad').closest('.field').style.display = real ? 'none' : '';
+  $('#p_velMax').closest('.field').style.display = real ? '' : 'none';
+  $('#trafico').value = P.trafico;
 }
 let tRecalc = null;
 for (const [k, , , , , fmt] of CAMPOS) $('#p_' + k).addEventListener('input', e => { P[k] = +e.target.value; $('#o_' + k).textContent = fmt(P[k]); clearTimeout(tRecalc); tRecalc = setTimeout(recalcular, 220); });
 document.querySelectorAll('input[name=algoritmo]').forEach(r => r.addEventListener('change', () => { P.algoritmo = r.value; recalcular(); }));
 $('#modeloCaducidad').addEventListener('change', e => { P.modeloCaducidad = e.target.value; recalcular(); });
 $('#distancias').addEventListener('change', e => { P.distancias = e.target.value; sincronizarForm(); recalcular(); });
+$('#tiempos').addEventListener('change', e => { P.tiempos = e.target.value; sincronizarForm(); recalcular(); });
+$('#trafico').addEventListener('change', e => { P.trafico = e.target.value; recalcular(); });
 $('#bReset').onclick = () => { P = Object.assign({}, M.PARAMS_DEFECTO); sincronizarForm(); recalcular(); };
 $('#fSQL').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -991,7 +1035,7 @@ async function iniciar() {
 new MutationObserver(() => dibujarGantt()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => dibujarGantt());
 addEventListener('resize', () => { if (map) map.easeTo({ padding: relleno(), duration: 0 }); });
-window.IAD = { exportarTrazados: () => CR.exportar(), estado: () => ({ simT, viajes: viajesGeo.length, reales: viajesGeo.filter(g => g.real).length, luz: luzActual }),
+window.IAD = { exportarTrazados: () => CR.exportar(), proyectar: ll => (map ? map.project(ll) : null), irA: h => { simT = clamp(h, 0, PLAN.kpi.finH); playing = false; botonPlay(); }, estado: () => ({ simT, viajes: viajesGeo.length, reales: viajesGeo.filter(g => g.real).length, luz: luzActual }),
   depurar: () => { const o = camVis.find(o => sel && o.c.id === sel.id) || camVis[0]; const vp = overlay?._deck?.getViewports?.()[0]; return { pos: o.pos, mapbox: map.project(o.pos), deck: vp ? vp.project(o.pos) : null, padding: map.getPadding(), deckVS: overlay?._deck?.props?.viewState || null }; } };
 iniciar();
 }

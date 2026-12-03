@@ -75,7 +75,14 @@ otro viaje si los pedidos siguen llegando antes de su fecha límite. Eso da la f
 
 ## Supuestos
 
-- Distancias reales por carretera con perfil camión (OpenRouteService); tiempo = km ÷ velocidad media.
+- Distancias reales por carretera con perfil camión (OpenRouteService).
+- Tiempo de cada tramo: el que tarda un camión por esas carreteras según OpenRouteService, sin pasar
+  de 90 km/h de media (límite de la DGT para camiones en autovía; 80 en carretera convencional).
+  Se puede cambiar a "velocidad media fija" (km ÷ velocidad), como dice el enunciado.
+- Hora punta: al cruzar 22 áreas metropolitanas (Madrid, Barcelona, Valencia, Sevilla…) el camión va
+  más lento según la hora y el día (laborable, viernes, sábado, domingo o festivo). En pleno pico,
+  cruzar Madrid, Barcelona o Valencia cuesta un 85 % más. Calibrado con el TomTom Traffic Index 2025.
+  El tiempo en atasco cuenta como conducción para el tacógrafo.
 - Coste por km constante; flota homogénea.
 - Un conductor por viaje con descansos de la normativa europea (4,5 h + 45 min, 9 h/día + 11 h).
 - Caducidad: por defecto "fabricación sincronizada" (ver notas del proyecto); la fórmula

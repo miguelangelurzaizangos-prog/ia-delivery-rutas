@@ -49,6 +49,7 @@ button{cursor:pointer}
 .ic.ok{background:var(--good);border-radius:50%}
 .ic.justo{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .ic.tarde{background:var(--crit);clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
+.ic.area{border-radius:50%;background:color-mix(in srgb,var(--crit) 35%,transparent);box-shadow:inset 0 0 0 1.5px var(--crit)}
 .ic.pend{background:var(--pend);border-radius:50%;box-shadow:0 0 0 1.5px light-dark(#fff,#55707e)}
 .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 
@@ -315,6 +316,21 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
         <label><input type="radio" name="algoritmo" value="vecino">Vecino más cercano</label>
         <label><input type="radio" name="algoritmo" value="directo">Un camión por pedido</label>
       </div>
+      <div class="field"><label for="tiempos">Tiempo de viaje</label><span></span>
+        <select id="tiempos">
+          <option value="carretera">Real del camión en cada carretera</option>
+          <option value="media">Velocidad media fija</option>
+        </select>
+        <span class="help">El real tiene en cuenta si es autovía, nacional o travesía.</span>
+      </div>
+      <div class="field"><label for="trafico">Tráfico en hora punta</label><span></span>
+        <select id="trafico">
+          <option value="normal">Normal</option>
+          <option value="intenso">Intenso</option>
+          <option value="no">Sin tráfico</option>
+        </select>
+        <span class="help">Cruzar Madrid, Barcelona, Valencia y otras 19 ciudades cuesta más en hora punta.</span>
+      </div>
       <div id="campos"></div>
       <div class="field"><label for="distancias">Distancias</label><span></span>
         <select id="distancias">
@@ -357,6 +373,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <label><input type="checkbox" id="cDemanda" checked>Provincias según unidades pedidas</label>
     <label><input type="checkbox" id="cNombres" checked>Nombres de provincias y destinos</label>
     <label><input type="checkbox" id="cLuz" checked>Luz según la hora de la simulación</label>
+    <label><input type="checkbox" id="cTrafico" checked>Tráfico en las grandes ciudades</label>
     <label><input type="checkbox" id="cClientes">Los 1.500 centros de clientes</label>
   </div>
 
@@ -365,6 +382,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <div><span class="ic ok"></span>Entregado en plazo</div>
     <div><span class="ic justo"></span>Ruta justa, menos de 6 h de margen</div>
     <div><span class="ic tarde"></span>Fuera de plazo</div>
+    <div><span class="ic area"></span>Ciudad en hora punta</div>
     <div><span class="ln" style="background:linear-gradient(90deg,var(--demand-lo),var(--demand-hi));height:8px;width:22px"></span>Más azul, más unidades pedidas</div>
   </div>
 

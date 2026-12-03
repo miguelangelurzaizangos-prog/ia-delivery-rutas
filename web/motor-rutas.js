@@ -7,6 +7,8 @@
      - un pedido siempre en un único camión (no se parte)
      - salida y vuelta a Mataró con el mismo conductor
      - normativa de conducción (4,5 h seguidas + pausa, 9 h/día + descanso)
+     - tiempo real del camión en cada tramo (OpenRouteService) con el límite de la DGT
+     - hora punta en las áreas metropolitanas según la hora y el día de la semana
    y después reparte los viajes entre camiones para saber la FLOTA MÍNIMA.
 
    Tres algoritmos para poder compararlos:
@@ -24,7 +26,10 @@
   const PARAMS_DEFECTO = {
     algoritmo: 'ahorros',
     capacidad: 30000,          // unidades por camión
-    velocidad: 75,             // km/h de media
+    tiempos: 'carretera',      // 'carretera' (tiempo real del camión en cada tramo) | 'media' (km ÷ velocidad media)
+    velocidad: 75,             // km/h de media (modo 'media')
+    velMax: 90,                // km/h: límite de la DGT para camiones en autovía. Ningún tramo va más rápido de media.
+    trafico: 'normal',         // hora punta en áreas metropolitanas: 'no' | 'normal' | 'intenso'
     costeKm: 1.2,              // € por km recorrido (constante)
     distancias: 'carretera',   // 'carretera' (tabla real de OpenRouteService) | 'recta' (línea recta × factor)
     factorCarretera: 1.25,     // km por carretera / km en línea recta (si no hay tabla real)
@@ -49,6 +54,114 @@
     const s = Math.sin(dLat / 2) ** 2 +
       Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+
+  /* ---------- Tráfico: hora punta en las áreas metropolitanas ---------- */
+
+  /**
+   * Áreas metropolitanas donde el tráfico frena a los camiones.
+   * r = radio en km; pico = cuánto se alarga el tiempo de paso en plena hora punta
+   * (1,85 = un 85 % más). Calibrado con el TomTom Traffic Index 2025: Valencia
+   * (41,6 % de congestión media), Barcelona (41,1 %), Madrid y Murcia (30,1 %).
+   * Los camiones van sobre todo por rondas y autovías de circunvalación, así que
+   * el pico es algo menor que el del centro urbano.
+   */
+  const AREAS = [
+    { nombre: 'Madrid', lat: 40.4168, lon: -3.7038, r: 22, pico: 1.85 },
+    { nombre: 'Barcelona', lat: 41.3874, lon: 2.1686, r: 18, pico: 1.85 },
+    { nombre: 'Valencia', lat: 39.4699, lon: -0.3763, r: 14, pico: 1.85 },
+    { nombre: 'Sevilla', lat: 37.3891, lon: -5.9845, r: 12, pico: 1.6 },
+    { nombre: 'Málaga', lat: 36.7213, lon: -4.4214, r: 12, pico: 1.6 },
+    { nombre: 'Bilbao', lat: 43.2630, lon: -2.9350, r: 12, pico: 1.6 },
+    { nombre: 'Zaragoza', lat: 41.6488, lon: -0.8891, r: 9, pico: 1.45 },
+    { nombre: 'Alicante', lat: 38.3452, lon: -0.4810, r: 10, pico: 1.45 },
+    { nombre: 'Murcia', lat: 37.9922, lon: -1.1307, r: 9, pico: 1.45 },
+    { nombre: 'Vigo', lat: 42.2406, lon: -8.7207, r: 8, pico: 1.4 },
+    { nombre: 'Granada', lat: 37.1773, lon: -3.5986, r: 8, pico: 1.4 },
+    { nombre: 'San Sebastián', lat: 43.3183, lon: -1.9812, r: 7, pico: 1.4 },
+    { nombre: 'Oviedo', lat: 43.3614, lon: -5.8494, r: 7, pico: 1.35 },
+    { nombre: 'Gijón', lat: 43.5322, lon: -5.6611, r: 7, pico: 1.35 },
+    { nombre: 'A Coruña', lat: 43.3623, lon: -8.4115, r: 8, pico: 1.35 },
+    { nombre: 'Bahía de Cádiz', lat: 36.5800, lon: -6.1900, r: 12, pico: 1.3 },
+    { nombre: 'Valladolid', lat: 41.6523, lon: -4.7245, r: 7, pico: 1.3 },
+    { nombre: 'Córdoba', lat: 37.8882, lon: -4.7794, r: 6, pico: 1.3 },
+    { nombre: 'Pamplona', lat: 42.8125, lon: -1.6458, r: 6, pico: 1.3 },
+    { nombre: 'Santander', lat: 43.4623, lon: -3.8099, r: 6, pico: 1.3 },
+    { nombre: 'Tarragona', lat: 41.1189, lon: 1.2445, r: 8, pico: 1.3 },
+    { nombre: 'Castellón', lat: 39.9864, lon: -0.0513, r: 6, pico: 1.3 }
+  ];
+
+  /**
+   * Intensidad de la hora punta (0 = vía libre, 1 = pico) a lo largo del día.
+   * Puntos [hora, intensidad] que se unen con rectas.
+   */
+  const PERFILES = {
+    laborable: [[0, 0], [6, 0.05], [7, 0.5], [7.5, 1], [9.5, 1], [10, 0.3], [13, 0.3], [14, 0.5], [15, 0.4], [17, 0.6], [17.5, 1], [19.5, 1], [20.5, 0.35], [22, 0.05], [24, 0]],
+    viernes: [[0, 0], [6, 0.05], [7, 0.5], [7.5, 1], [9.5, 1], [10, 0.3], [13, 0.35], [14, 0.7], [15, 0.9], [16, 1], [20, 1], [21, 0.3], [22.5, 0.05], [24, 0]],
+    sabado: [[0, 0], [9, 0.1], [11, 0.35], [14, 0.35], [15, 0.2], [19, 0.3], [21, 0.1], [24, 0]],
+    domingo: [[0, 0], [10, 0.1], [17, 0.3], [19, 0.7], [21.5, 0.6], [23, 0.1], [24, 0]]   // también festivos: vuelta a las ciudades por la tarde
+  };
+  const NIVEL_TRAFICO = { no: 0, normal: 1, intenso: 1.4 };
+
+  /** Festivos nacionales (mes-día) y Viernes Santo. Un festivo se comporta como un domingo. */
+  const FESTIVOS = new Set(['01-01', '01-06', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25',
+    '2026-04-03', '2027-03-26', '2028-04-14']);
+
+  function tipoDia(f) {
+    const md = String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+    if (FESTIVOS.has(md) || FESTIVOS.has(f.getFullYear() + '-' + md)) return 'domingo';
+    return ['domingo', 'laborable', 'laborable', 'laborable', 'laborable', 'viernes', 'sabado'][f.getDay()];
+  }
+
+  function interpolar(puntos, h) {
+    for (let k = 1; k < puntos.length; k++) {
+      const [h1, v1] = puntos[k];
+      if (h <= h1) { const [h0, v0] = puntos[k - 1]; return v0 + (v1 - v0) * (h - h0) / (h1 - h0 || 1); }
+    }
+    return 0;
+  }
+
+  /** Cuánto se alarga el tiempo de paso por el área z en la hora t del plan (1 = nada). */
+  function multiplicador(esc, z, t) {
+    const nivel = NIVEL_TRAFICO[esc.P.trafico] ?? 1;
+    if (z < 0 || !nivel) return 1;
+    const abs = esc.cal.h0 + Math.max(0, t);
+    const d = Math.floor(abs / 24), hora = abs - d * 24;
+    const tipo = esc.cal.dias[Math.min(d, esc.cal.dias.length - 1)];
+    return 1 + (AREAS[z].pico - 1) * interpolar(PERFILES[tipo], hora) * nivel;
+  }
+
+  /** Área metropolitana que contiene el punto, o -1. */
+  function areaEn(lat, lon) {
+    for (let z = 0; z < AREAS.length; z++) {
+      const A = AREAS[z];
+      const dy = (lat - A.lat) * 111.2, dx = (lon - A.lon) * 111.2 * Math.cos(A.lat * Math.PI / 180);
+      if (dx * dx + dy * dy <= A.r * A.r) return z;
+    }
+    return -1;
+  }
+
+  /**
+   * Trozos de un tramo A→B según el área que atraviesa: [{f0, f1, z}].
+   * f0 y f1 son la fracción del tramo (0 = salida, 1 = llegada). Se muestrea la
+   * línea A→B cada ~2 km; para saber qué áreas cruza basta con esa aproximación.
+   */
+  function trozosZona(esc, ia, ib) {
+    const clave = ia * esc.n + ib;
+    let r = esc.zonas.get(clave);
+    if (r) return r;
+    const a = esc.pts[ia], b = esc.pts[ib];
+    const N = Math.min(600, Math.max(4, Math.ceil(haversine(a, b) / 2)));
+    r = [];
+    for (let k = 0; k < N; k++) {
+      const f = (k + 0.5) / N;
+      const z = areaEn(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
+      const ult = r[r.length - 1];
+      if (ult && ult.z === z) ult.f1 = (k + 1) / N;
+      else r.push({ f0: k / N, f1: (k + 1) / N, z });
+    }
+    esc.zonas.set(clave, r);
+    return r;
   }
 
   /* ---------- Escenario: pedidos → nodos con ventana de tiempo ---------- */
@@ -113,7 +226,31 @@
         dist[a * n + b] = km;
       }
     const fuente = !tabla ? 'recta' : estimadas === 0 ? 'carretera' : 'mixta';
-    return { origen, nodos, dist, n, t0, P, fuente, reales, estimadas };
+
+    // Horas de conducción sin tráfico de cada tramo.
+    //  · 'carretera': el tiempo real del camión según OpenRouteService (tiene en cuenta el tipo
+    //    de vía: autovía, nacional, travesías…), sin bajar nunca de km ÷ velMax (límite de la DGT).
+    //  · 'media': km ÷ velocidad media, como pide el enunciado.
+    const usarTiempoReal = tabla && P.tiempos === 'carretera' && Array.isArray(tabla.horas);
+    const horas = new Float64Array(n * n);
+    let tReales = 0;
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < n; b++) {
+        if (a === b) continue;
+        const km = dist[a * n + b];
+        let h = usarTiempoReal && idx[a] !== undefined && idx[b] !== undefined ? tabla.horas[idx[a]][idx[b]] : null;
+        if (h == null) h = km / P.velocidad;
+        else { h = Math.max(h, km / P.velMax); tReales++; }
+        horas[a * n + b] = h;
+      }
+    const tiempos = tReales === 0 ? 'media' : tReales === n * (n - 1) ? 'carretera' : 'mixta';
+
+    // Calendario para la hora punta: hora del día en t0 y tipo de cada día del plan
+    const h0 = t0.getHours() + t0.getMinutes() / 60;
+    const dias = [];
+    for (let d = 0; d < 120; d++) dias.push(tipoDia(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d)));
+
+    return { origen, nodos, pts, dist, horas, n, t0, P, fuente, tiempos, reales, estimadas, cal: { h0, dias }, zonas: new Map() };
   }
 
   /* ---------- Simulación de un viaje con normativa de conducción ---------- */
@@ -127,25 +264,33 @@
     const { P, nodos, dist, n } = esc;
     const tramos = conTramos ? [] : null;
     const st = { t: inicioH, seguida: 0, dia: 0 };
-    let km = 0, horasConduccion = 0, prev = 0, prevPt = esc.origen;
+    let km = 0, horasConduccion = 0, horasTrafico = 0, prev = 0, prevPt = esc.origen;
     const llegadas = new Array(ruta.length);
     // 'pierna' = qué tramo del viaje es: 0 = Mataró→1ª parada, 1 = 1ª→2ª…, ruta.length = vuelta a Mataró.
     // El mapa lo usa para mover el camión por la carretera real de esa pierna.
     let pierna = 0;
-    const addTramo = (tipo, t0, t1, a, b, f0, f1) => {
-      if (tramos) tramos.push({ tipo, t0, t1, a, b, f0, f1, pierna });
+    const addTramo = (tipo, t0, t1, a, b, f0, f1, m = 1, z = -1) => {
+      if (!tramos) return;
+      // Une con el anterior si es la misma conducción a casi el mismo ritmo (menos tramos que dibujar)
+      const u = tramos[tramos.length - 1];
+      if (tipo === 'conduce' && u && u.tipo === 'conduce' && u.pierna === pierna && u.z === z &&
+          Math.abs(u.m - m) < 0.04 && Math.abs(u.t1 - t0) < 1e-9 && Math.abs(u.f1 - f0) < 1e-9) {
+        u.t1 = t1; u.f1 = f1; u.m = Math.max(u.m, m); return;
+      }
+      tramos.push({ tipo, t0, t1, a, b, f0, f1, pierna, m, z });
     };
-    const conducir = (horas, a, b) => {
+    /** Conduce 'horas' (ya con tráfico) avanzando de fa a fb del tramo, con pausas y descansos. */
+    const avanzar = (horas, fa, fb, m, z, a, b) => {
       let resto = horas, hecho = 0;
       while (resto > 1e-9) {
         const tramo = Math.min(resto, P.maxSeguida - st.seguida, P.maxDia - st.dia);
         if (tramo > 1e-9) {
-          addTramo('conduce', st.t, st.t + tramo, a, b, hecho / horas, (hecho + tramo) / horas);
+          addTramo('conduce', st.t, st.t + tramo, a, b, fa + (fb - fa) * hecho / horas, fa + (fb - fa) * (hecho + tramo) / horas, m, z);
           st.t += tramo; st.seguida += tramo; st.dia += tramo;
           resto -= tramo; hecho += tramo;
         }
         if (resto > 1e-9) {
-          const f = hecho / horas;
+          const f = fa + (fb - fa) * hecho / horas;
           if (st.dia >= P.maxDia - 1e-9) {
             addTramo('descanso', st.t, st.t + P.descansoDiario, a, b, f, f);
             st.t += P.descansoDiario; st.dia = 0; st.seguida = 0;
@@ -156,13 +301,33 @@
         }
       }
       horasConduccion += horas;
+      horasTrafico += horas - horas / m;
+    };
+    /**
+     * Conduce el tramo ia→ib (índices de la matriz). Fuera de las áreas metropolitanas
+     * va a su ritmo normal; dentro, en pasos de 6 minutos, cada uno con el tráfico de esa hora.
+     */
+    const conducir = (ia, ib, a, b) => {
+      const base = esc.horas[ia * n + ib];
+      if (!(base > 1e-9)) return;
+      const trozos = (NIVEL_TRAFICO[P.trafico] ?? 1) > 0 ? trozosZona(esc, ia, ib) : [{ f0: 0, f1: 1, z: -1 }];
+      for (const r of trozos) {
+        const bt = base * (r.f1 - r.f0);
+        if (r.z < 0) { avanzar(bt, r.f0, r.f1, 1, -1, a, b); continue; }
+        const pasos = Math.max(1, Math.ceil(bt / 0.1));
+        for (let s = 0; s < pasos; s++) {
+          const fa = r.f0 + (r.f1 - r.f0) * s / pasos, fb = r.f0 + (r.f1 - r.f0) * (s + 1) / pasos;
+          const m = multiplicador(esc, r.z, st.t);
+          avanzar(bt / pasos * m, fa, fb, m, r.z, a, b);
+        }
+      }
     };
     for (let k = 0; k < ruta.length; k++) {
       pierna = k;
       const nodo = nodos[ruta[k]];
       const idx = ruta[k] + 1;
       const d = dist[prev * n + idx];
-      if (d > 1e-6) conducir(d / P.velocidad, prevPt, nodo);
+      if (d > 1e-6) conducir(prev, idx, prevPt, nodo);
       km += d;
       llegadas[k] = st.t;
       // Descarga una vez por destino (si el siguiente pedido va al mismo sitio, no se repite)
@@ -175,9 +340,9 @@
     }
     pierna = ruta.length;
     const vuelta = dist[prev * n + 0];
-    conducir(vuelta / P.velocidad, prevPt, esc.origen);
+    if (vuelta > 1e-6) conducir(prev, 0, prevPt, esc.origen);
     km += vuelta;
-    return { llegadas, km, finH: st.t, horasConduccion, tramos };
+    return { llegadas, km, finH: st.t, horasConduccion, horasTrafico, tramos };
   }
 
   /** ¿Cumple el viaje capacidad y fechas límite? (los pedidos imposibles no bloquean) */
@@ -438,6 +603,9 @@
         pedidos: esc.nodos.length,
         ocupacion: uTot / (viajes.length * P.capacidad),
         horasConduccion: viajes.reduce((s, v) => s + v.sim.horasConduccion, 0),
+        horasTrafico: viajes.reduce((s, v) => s + v.sim.horasTrafico, 0),
+        velMedia: km / Math.max(1e-9, viajes.reduce((s, v) => s + v.sim.horasConduccion, 0)),
+        tiempos: esc.tiempos,
         finH: Math.max(...viajes.map(v => v.sim.finH)),
         ultimaEntregaH: Math.max(...entregas.map(e => e.llegadaH)),
         ms: tFin - tIni
@@ -521,7 +689,7 @@
     return out;
   }
 
-  const API = { PARAMS_DEFECTO, ALGORITMOS, planificar, simularViaje, construirEscenario, haversine, leerSQL };
+  const API = { PARAMS_DEFECTO, ALGORITMOS, AREAS, planificar, simularViaje, construirEscenario, multiplicador, haversine, leerSQL };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.MotorRutas = API;
 })(typeof self !== 'undefined' ? self : this);
