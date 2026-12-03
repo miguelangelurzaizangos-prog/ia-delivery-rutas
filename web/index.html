@@ -52,6 +52,9 @@ button{cursor:pointer}
 .ic.area{border-radius:50%;background:color-mix(in srgb,var(--crit) 35%,transparent);box-shadow:inset 0 0 0 1.5px var(--crit)}
 .ic.pend{background:var(--pend);border-radius:50%;box-shadow:0 0 0 1.5px light-dark(#fff,#55707e)}
 .st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ic.inc{background:var(--crit);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ic.met{background:#3d8fe0;border-radius:50% 50% 50% 0;transform:rotate(-45deg) scale(.85)}
+.ic.esp{background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 4px);border-radius:2px}
 
 /* Cabecera */
 .top{padding:14px max(2vw,16px) 12px;border-bottom:1px solid var(--line)}
@@ -185,6 +188,37 @@ button{cursor:pointer}
 .field .help{grid-column:1/-1;font-size:13px;color:var(--muted);line-height:1.4}
 .field select{grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:15px}
 .file{display:block;margin-top:14px;font-size:14px}
+.grp{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.grp>h3{font-size:17px;margin:0}
+.grp>.help{font-size:13px;color:var(--muted);line-height:1.4;margin-top:2px}
+.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field .row{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.field .row .btn{min-height:36px;padding:4px 10px;font-size:14px}
+.vtab{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) 54px 64px 50px 54px;gap:4px 6px;align-items:center;font-size:13px;margin-top:6px}
+.vtab .h{color:var(--muted);font-size:12px;text-align:right}
+.vtab .h:nth-child(-n+2){text-align:left}
+.vtab input[type=number]{width:100%;min-height:34px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 4px;text-align:right;font-size:13px}
+.vtab input[type=checkbox]{width:18px;height:18px;accent-color:var(--sign)}
+.vtab .vn{font-weight:600;line-height:1.2}
+.desg{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.desg .r{display:grid;grid-template-columns:minmax(0,1fr) 90px 64px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.desg .b{height:8px;border-radius:0 4px 4px 0;background:var(--sign)}
+.desg .num{font-weight:600}
+.incs{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.incs .cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.incs ul{list-style:none;margin:6px 0 0;padding:0}
+.incs li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 8px;align-items:start;padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.incs li:first-child{border-top:0}
+.incs li .ic{margin-top:4px}
+.incs li button.lk{all:unset;cursor:pointer;font-weight:600;color:var(--ink)}
+.incs li button.lk:hover{text-decoration:underline}
+.incs li .x2{all:unset;cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:0 4px}
+.incs li.pasada{opacity:.6}
+.paradas{font-size:14px;margin:6px 0 2px;color:var(--ink)}
+.paradas span{display:inline-flex;align-items:center;gap:5px;margin-right:12px;white-space:nowrap}
+.cortando .mapboxgl-canvas{cursor:crosshair!important}
+.aviso-corte{position:absolute;z-index:5;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;font-size:14px;font-weight:600}
+.aviso-corte[hidden]{display:none}
 .file input{display:block;margin-top:6px;font-size:14px;max-width:100%}
 
 /* Bandas inferiores */
@@ -269,13 +303,14 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
   <div class="maperr" id="mapErr" hidden><div id="mapErrTxt"></div></div>
   <div class="hint glass" id="hint">Arrastra para moverte, rueda o doble clic para acercar, clic derecho y arrastrar para girar e inclinar</div>
   <div class="cargando glass" id="cargando" hidden></div>
+  <div class="aviso-corte glass" id="avisoCorte" hidden>Pulsa en una carretera del mapa para cortarla. Esc para cancelar.</div>
 
   <aside class="dock glass" id="dock" aria-label="Panel de navegación">
     <div class="tabbar"><div class="tabs" role="tablist" aria-label="Secciones">
       <button role="tab" id="t-resumen" aria-controls="p-resumen" aria-selected="true">Resumen</button>
       <button role="tab" id="t-provincias" aria-controls="p-provincias" aria-selected="false">Provincias</button>
       <button role="tab" id="t-entregas" aria-controls="p-entregas" aria-selected="false">Entregas</button>
-      <button role="tab" id="t-camiones" aria-controls="p-camiones" aria-selected="false">Camiones</button>
+      <button role="tab" id="t-camiones" aria-controls="p-camiones" aria-selected="false">Vehículos</button>
       <button role="tab" id="t-escenario" aria-controls="p-escenario" aria-selected="false">Ajustes</button>
     </div></div>
     <div class="tabp" role="tabpanel" id="p-resumen" aria-labelledby="t-resumen">
@@ -286,6 +321,8 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
         <button class="btn" type="submit">Buscar</button>
       </form>
       <div class="mini" id="mini"></div>
+      <div class="desg" id="desglose"></div>
+      <div class="incs" id="incidencias"></div>
     </div>
     <div class="tabp" role="tabpanel" id="p-provincias" aria-labelledby="t-provincias" hidden>
       <div class="muted small" id="provSub"></div>
@@ -311,40 +348,17 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     </div>
     <div class="tabp" role="tabpanel" id="p-escenario" aria-labelledby="t-escenario" hidden>
       <div class="muted small">Cambia un valor y el plan se recalcula al momento.</div>
+      <div class="seg s2" role="radiogroup" aria-label="Modo" style="margin-top:10px" id="modo">
+        <label><input type="radio" name="modo" value="realista">Realista</label>
+        <label><input type="radio" name="modo" value="enunciado">Como el enunciado</label>
+      </div>
+      <div class="muted small" id="modoTxt" style="margin-top:6px"></div>
       <div class="seg s3" role="radiogroup" aria-label="Algoritmo" style="margin-top:10px">
         <label><input type="radio" name="algoritmo" value="ahorros">Ahorros + mejora</label>
         <label><input type="radio" name="algoritmo" value="vecino">Vecino más cercano</label>
-        <label><input type="radio" name="algoritmo" value="directo">Un camión por pedido</label>
+        <label><input type="radio" name="algoritmo" value="directo">Un vehículo por pedido</label>
       </div>
-      <div class="field"><label for="tiempos">Tiempo de viaje</label><span></span>
-        <select id="tiempos">
-          <option value="carretera">Real del camión en cada carretera</option>
-          <option value="media">Velocidad media fija</option>
-        </select>
-        <span class="help">El real tiene en cuenta si es autovía, nacional o travesía.</span>
-      </div>
-      <div class="field"><label for="trafico">Tráfico en hora punta</label><span></span>
-        <select id="trafico">
-          <option value="normal">Normal</option>
-          <option value="intenso">Intenso</option>
-          <option value="no">Sin tráfico</option>
-        </select>
-        <span class="help">Cruzar Madrid, Barcelona, Valencia y otras 19 ciudades cuesta más en hora punta.</span>
-      </div>
-      <div id="campos"></div>
-      <div class="field"><label for="distancias">Distancias</label><span></span>
-        <select id="distancias">
-          <option value="carretera">Por carretera real (camión, OpenRouteService)</option>
-          <option value="recta">Línea recta × factor de carretera</option>
-        </select>
-      </div>
-      <div class="field"><label for="modeloCaducidad">Cómo se calcula la caducidad</label><span></span>
-        <select id="modeloCaducidad">
-          <option value="sincronizada">Fabricación sincronizada</option>
-          <option value="literal">Fórmula literal del enunciado</option>
-        </select>
-        <span class="help">Con la fórmula literal ningún pedido llega a tiempo con estos datos (ver notas al final).</span>
-      </div>
+      <div id="ajustes"></div>
       <div class="acts"><button class="btn" type="button" id="bReset">Restablecer valores</button></div>
       <label class="file">Cargar otra base de datos exportada (.sql de BDIADelivery)
         <input type="file" id="fSQL" accept=".sql,.txt,.json">
@@ -369,11 +383,14 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <button class="glass" type="button" id="vCapas" aria-expanded="false" aria-controls="capas" aria-label="Capas del mapa" title="Capas"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
   </div>
   <div class="capas glass" id="capas" hidden>
+    <label><input type="checkbox" id="cSatelite" checked>Vista satélite</label>
     <label><input type="checkbox" id="cRutas" checked>Rutas</label>
     <label><input type="checkbox" id="cDemanda" checked>Provincias según unidades pedidas</label>
     <label><input type="checkbox" id="cNombres" checked>Nombres de provincias y destinos</label>
     <label><input type="checkbox" id="cLuz" checked>Luz según la hora de la simulación</label>
     <label><input type="checkbox" id="cTrafico" checked>Tráfico en las grandes ciudades</label>
+    <label><input type="checkbox" id="cMeteo" checked>Lluvia, nieve, niebla y viento</label>
+    <label><input type="checkbox" id="cIncid" checked>Incidencias en carretera</label>
     <label><input type="checkbox" id="cClientes">Los 1.500 centros de clientes</label>
   </div>
 
@@ -383,6 +400,8 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <div><span class="ic justo"></span>Ruta justa, menos de 6 h de margen</div>
     <div><span class="ic tarde"></span>Fuera de plazo</div>
     <div><span class="ic area"></span>Ciudad en hora punta</div>
+    <div><span class="ic inc"></span>Accidente, retención, obras o corte</div>
+    <div><span class="ic met"></span>Lluvia, nieve o niebla</div>
     <div><span class="ln" style="background:linear-gradient(90deg,var(--demand-lo),var(--demand-hi));height:8px;width:22px"></span>Más azul, más unidades pedidas</div>
   </div>
 
@@ -402,14 +421,16 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
 <section class="band" id="flota">
   <div class="wrap">
     <h2 id="ganttTit">Planificación de la flota</h2>
-    <p class="muted" style="max-width:72ch">Una fila por camión y una barra por viaje. Pulsa una barra para ver ese camión en el mapa.</p>
+    <p class="muted" style="max-width:72ch">Una fila por vehículo y una barra por viaje, con las paradas del conductor. Pulsa una barra para ver ese vehículo en el mapa.</p>
     <div class="gwrap"><div class="gantt" id="gantt"><svg id="gsvg" aria-label="Planificación de la flota"></svg></div></div>
     <div class="gkey">
       <span><i class="sw" style="background:var(--good)"></i>Conduciendo, viaje en plazo</span>
       <span><i class="sw" style="background:var(--warn)"></i>Viaje justo</span>
       <span><i class="sw" style="background:var(--crit)"></i>Fuera de plazo</span>
       <span><i class="sw" style="background:var(--good);opacity:.32"></i>Pausa o descanso del conductor</span>
-      <span><i class="sw" style="background:var(--ink)"></i>Descarga</span>
+      <span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 4px)"></i>Esperando a que abra el cliente</span>
+      <span><i class="sw" style="background:var(--ink)"></i>Carga, descarga o repostaje</span>
+      <span><i class="sw" style="background:var(--crit);height:3px"></i>Atasco, mal tiempo o incidencia</span>
     </div>
   </div>
 </section>
@@ -427,7 +448,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <h2>Viajes del plan</h2>
     <p class="muted">Cada fila es un viaje de ida y vuelta desde Mataró. Pulsa una para verla en el mapa.</p>
     <div class="scroll"><table id="tViajes"><thead><tr>
-      <th>Viaje</th><th>Camión</th><th>Ruta</th><th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Carga</th><th class="n">Km</th><th class="n">Coste</th><th>Sale</th><th>Vuelve</th><th class="n">Margen mín.</th><th>Estado</th>
+      <th>Viaje</th><th>Vehículo</th><th>Ruta</th><th class="n">Pedidos</th><th class="n">Palés</th><th class="n">Peso</th><th class="n">Carga</th><th class="n">Km</th><th class="n">Coste</th><th>Sale</th><th>Vuelve</th><th class="n">Margen mín.</th><th>Estado</th>
     </tr></thead><tbody></tbody></table></div>
   </div>
 </section>
@@ -438,7 +459,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
     <div class="notes" id="notasBody"></div>
   </div>
 </section>
-<footer class="foot">Datos: volcado BDIADelivery_MySQL (pedidos, líneas, productos y destinos). Distancias por carretera: OpenRouteService (perfil camión), con datos de OpenStreetMap. Mapa y trazado de las carreteras: Mapbox. Capas de datos: deck.gl. Provincias: IGN (es-atlas).</footer>
+<footer class="foot">Datos: base de datos del grupo en Supabase (pedidos, líneas, productos con su volumen y destinos). Distancias y tiempos por carretera: OpenRouteService (perfil camión), con datos de OpenStreetMap. Previsión del tiempo: Open-Meteo. Precio del gasóleo: Ministerio para la Transición Ecológica (geoportalgasolineras.es). Hora punta calibrada con el TomTom Traffic Index 2025. Mapa, imagen de satélite y trazado de las carreteras: Mapbox. Capas de datos: deck.gl. Provincias: IGN (es-atlas).</footer>
 
 <script src="config.js"></script>
 <script src="vendor/mapbox-gl.js"></script>

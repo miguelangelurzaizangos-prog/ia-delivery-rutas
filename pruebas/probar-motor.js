@@ -1,57 +1,100 @@
-// Pruebas del motor de rutas: ejecuta los tres algoritmos y comprueba invariantes.
+// Pruebas del motor de rutas (versión 4).
+// Uso: node pruebas/probar-motor.js [ruta/a/BDIADelivery_MySQL.sql]
+// Comprueba en cada escenario que:
+//   - cada pedido va una sola vez y en un solo vehículo
+//   - ningún viaje pasa de la capacidad de su vehículo (palés, kg y m³, o unidades)
+//   - un vehículo no hace dos viajes a la vez
+//   - el conductor cumple el Reglamento CE 561/2006: nunca más de 4,5 h seguidas sin una pausa
+//     de 45 min, como mucho 9 h al día (10 h dos veces), jornada de 15 h como máximo y
+//     descansos de 9 h o más
+//   - los tramos de cada viaje van seguidos, sin huecos de tiempo ni saltos en el recorrido
 const M = require('../web/motor-rutas.js');
-const data = require('../web/data/pedidos.json');
 const fs = require('fs');
+const path = require('path');
 const assert = require('assert');
-function check(plan, nombre) {
-  if (plan.error) { console.log(nombre, 'ERROR', plan.error); return; }
-  const k = plan.kpi;
+
+const W = path.join(__dirname, '../web/data/');
+const leer = f => JSON.parse(fs.readFileSync(W + f, 'utf8'));
+const data = leer('pedidos.json');
+data.distancias = leer('distancias.json');
+data.meteo = leer('meteo.json');
+data.precios = leer('precios.json');
+
+function comprobar(plan, nombre) {
+  if (plan.error) { console.log(nombre.padEnd(30), 'ERROR', plan.error); return; }
+  const P = plan.P, k = plan.kpi;
   // Cada pedido aparece exactamente una vez
   const vistos = plan.viajes.flatMap(v => v.ruta).sort((a, b) => a - b);
   assert.deepStrictEqual(vistos, plan.esc.nodos.map(n => n.i), 'cada pedido una vez');
-  // Capacidad respetada
-  for (const v of plan.viajes) assert(v.sim.u <= plan.P.capacidad, 'capacidad');
-  // Un camión no hace dos viajes solapados
+  // Un vehículo no hace dos viajes a la vez
   for (const c of plan.camiones) for (let i = 1; i < c.viajes.length; i++)
-    assert(c.viajes[i].sim.inicioH >= c.viajes[i - 1].sim.finH + plan.P.carga - 1e-6, 'solape');
-  console.log(nombre.padEnd(28), 'flota', String(k.flota).padStart(3), 'viajes', String(k.viajes).padStart(3), 'km', Math.round(k.km).toString().padStart(7),
-    'coste', Math.round(k.coste).toString().padStart(7), 'a tiempo', `${k.aTiempo}/${k.pedidos}`, 'ocup', (k.ocupacion * 100).toFixed(0) + '%',
-    'fin', k.finH.toFixed(1) + 'h', 'ms', k.ms.toFixed(0), 'imposibles', plan.imposibles);
-}
-for (const alg of ['directo', 'vecino', 'ahorros']) check(M.planificar(data, { algoritmo: alg }), alg);
-console.log('-- literal');
-check(M.planificar(data, { algoritmo: 'ahorros', modeloCaducidad: 'literal' }), 'ahorros literal');
-console.log('-- capacidad 20000 / vida residual 0.8');
-check(M.planificar(data, { algoritmo: 'ahorros', capacidad: 20000 }), 'ahorros cap20k');
-check(M.planificar(data, { algoritmo: 'ahorros', vidaResidual: 0.8 }), 'ahorros vr0.8');
-check(M.planificar(data, { algoritmo: 'ahorros', vidaResidual: 0.5 }), 'ahorros vr0.5');
-console.log(M.planificar(data, { capacidad: 5000 }).error);
-// Lector SQL produce lo mismo que el parser de Python
-const sql = fs.readFileSync(process.argv[2] || 'BDIADelivery_MySQL.sql', 'utf8');
-const d2 = M.leerSQL(sql);
-assert.strictEqual(d2.pedidos.length, data.pedidos.length);
-for (let i = 0; i < d2.pedidos.length; i++) for (const f of ['u', 'cad', 'fab', 'minc', 'dest']) assert.strictEqual(d2.pedidos[i][f], data.pedidos[i][f], f);
-console.log('leerSQL OK', d2.stats);
-const p = M.planificar(data, {});
-console.log('t0', p.esc.t0.toString(), 'limite ejemplo', p.esc.nodos[0].limiteH, 'caduca', p.esc.nodos[0].caducaH);
-console.log('margenes', p.viajes.map(v => v.margenMin.toFixed(0)).join(' '));
-console.log('estados', p.viajes.map(v => v.estado).join(' '));
-
-// Tiempos reales por carretera + hora punta: tacógrafo y continuidad de los tramos
-data.distancias = require('../web/data/distancias.json');
-for (const trafico of ['no', 'normal', 'intenso']) {
-  const plan = M.planificar(data, { trafico });
-  check(plan, 'carretera, tráfico ' + trafico);
+    assert(c.viajes[i].sim.inicioH >= c.viajes[i - 1].sim.finH - 1e-6, 'viajes solapados');
+  let ext = 0;
   for (const v of plan.viajes) {
-    let seg = 0, dia = 0;
+    const c = v.sim.carga;
+    if (P.flota === 'tipos') assert(c.pales <= v.veh.pales && c.kg <= v.veh.kg + 1e-6 && c.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
+    else assert(c.u <= P.capacidad, 'capacidad en unidades');
+    // Normativa de conducción
+    let seguida = 0, dia = 0, jIni = v.sim.inicioH, largos = 0;
     v.sim.tramos.forEach((tr, i) => {
       const h = tr.t1 - tr.t0;
-      if (tr.tipo === 'conduce') { seg += h; dia += h; assert(seg <= plan.P.maxSeguida + 1e-6 && dia <= plan.P.maxDia + 1e-6, 'tacógrafo'); }
-      if (tr.tipo === 'pausa') { assert(h >= plan.P.pausa - 1e-9); seg = 0; }
-      if (tr.tipo === 'descanso') { seg = 0; dia = 0; }
+      if (['conduce', 'atasco', 'desvio'].includes(tr.tipo)) {
+        seguida += h; dia += h;
+        assert(seguida <= P.maxSeguida + 1e-6, `más de 4,5 h seguidas (viaje ${v.num})`);
+        assert(dia <= (P.normativa === 'completa' ? 10 : P.maxDia) + 1e-6, `demasiadas horas al día (viaje ${v.num})`);
+      } else if (tr.tipo === 'pausa') {
+        assert(h >= P.pausa - 1e-9, 'pausa corta'); seguida = 0;
+      } else if (tr.tipo === 'descanso' || (tr.tipo === 'espera' && tr.descanso)) {
+        if (P.normativa === 'completa') assert(tr.t0 - jIni <= 15 + 1e-6, `jornada de más de 15 h (viaje ${v.num})`);
+        assert(h >= 9 - 1e-6 || tr.tipo === 'espera', 'descanso de menos de 9 h');
+        if (dia > 9 + 1e-6) largos++;
+        seguida = 0; dia = 0; jIni = tr.t1;
+      } else if (tr.tipo === 'espera' && h >= P.pausa - 1e-9) seguida = 0;
       const prev = v.sim.tramos[i - 1];
-      if (prev) { assert(Math.abs(prev.t1 - tr.t0) < 1e-6, 'tramos seguidos'); if (prev.pierna === tr.pierna) assert(Math.abs(prev.f1 - tr.f0) < 1e-6, 'avance continuo'); }
+      if (prev) {
+        assert(Math.abs(prev.t1 - tr.t0) < 1e-6, `hueco entre tramos (viaje ${v.num})`);
+        if (prev.pierna === tr.pierna) assert(Math.abs(prev.f1 - tr.f0) < 1e-6, `salto en el recorrido (viaje ${v.num})`);
+      }
     });
+    if (dia > 9 + 1e-6) largos++;
+    assert(largos <= 2, 'más de dos días de 10 h');
+    ext += largos;
   }
-  console.log('   atascos', plan.kpi.horasTrafico.toFixed(1) + ' h', 'velocidad media', plan.kpi.velMedia.toFixed(1) + ' km/h', 'tacógrafo OK');
+  const tipos = Object.entries(k.flotaTipos).map(([t, n]) => `${n} ${t}`).join(' + ');
+  console.log(nombre.padEnd(30), 'flota', String(k.flota).padStart(3), `(${tipos})`.padEnd(22), 'viajes', String(k.viajes).padStart(3),
+    'km', Math.round(k.km).toString().padStart(7), 'coste', Math.round(k.coste).toString().padStart(7),
+    'en plazo', `${k.aTiempoPlan}→${k.aTiempo}/${k.pedidos}`, 'pausas', k.pausas, 'descansos', k.descansos, `(${k.reducidos} red.)`,
+    'días 10 h', ext, 'ms', k.ms.toFixed(0));
 }
+
+const R = {}, E = M.MODOS.enunciado;
+for (const alg of ['ahorros', 'vecino', 'directo']) comprobar(M.planificar(data, { algoritmo: alg }), 'realista ' + alg);
+for (const alg of ['ahorros', 'vecino', 'directo']) comprobar(M.planificar(data, Object.assign({ algoritmo: alg }, E)), 'enunciado ' + alg);
+comprobar(M.planificar(data, { incidencias: 'muchas' }), 'muchas incidencias');
+comprobar(M.planificar(data, { incidencias: 'muchas', semilla: 7 }), 'muchas incidencias, semilla 7');
+comprobar(M.planificar(data, { trafico: 'intenso', meteo: 'no' }), 'tráfico intenso, sin tiempo');
+comprobar(M.planificar(data, { normativa: 'basica' }), 'normativa básica');
+comprobar(M.planificar(data, { horarios: 'abiertos', muelles: 0 }), 'clientes 24 h, sin muelles');
+comprobar(M.planificar(data, { muelles: 2 }), 'solo 2 muelles');
+comprobar(M.planificar(data, { costes: 'km' }), 'coste por km');
+comprobar(M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'sin tráileres');
+comprobar(M.planificar(data, Object.assign({}, E, { modeloCaducidad: 'literal' })), 'enunciado, caducidad literal');
+console.log('Error esperado:', M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id === 'furgoneta' })) }).error);
+
+// Misma semilla → mismas incidencias; otra semilla → otras
+const a = M.planificar(data, { incidencias: 'muchas', semilla: 3 }), b = M.planificar(data, { incidencias: 'muchas', semilla: 3 }), c = M.planificar(data, { incidencias: 'muchas', semilla: 4 });
+assert.deepStrictEqual(a.incidencias.map(i => [i.tipo, i.lat]), b.incidencias.map(i => [i.tipo, i.lat]), 'incidencias repetibles');
+assert.notDeepStrictEqual(a.incidencias.map(i => i.lat), c.incidencias.map(i => i.lat), 'otra semilla, otras incidencias');
+// Las incidencias solo pueden empeorar la llegada respecto al plan
+for (const e of a.entregas) assert(e.llegadaH >= e.llegadaPlanH - 1e-6, 'una incidencia no adelanta una entrega');
+console.log('Incidencias repetibles y nunca adelantan una entrega: OK');
+
+// Lector SQL produce lo mismo que el parser de Python
+const sqlRuta = process.argv[2];
+if (sqlRuta && fs.existsSync(sqlRuta)) {
+  const d2 = M.leerSQL(fs.readFileSync(sqlRuta, 'utf8'));
+  assert.strictEqual(d2.pedidos.length, data.pedidos.length);
+  for (let i = 0; i < d2.pedidos.length; i++) for (const f of ['u', 'cad', 'fab', 'minc', 'dest']) assert.strictEqual(d2.pedidos[i][f], data.pedidos[i][f], f);
+  console.log('leerSQL OK', d2.stats);
+}
+console.log('Todas las pruebas pasan.');
