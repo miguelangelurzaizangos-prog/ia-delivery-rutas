@@ -97,13 +97,13 @@ python pruebas/probar-ia.py                                    # la red da las m
 
 ## Algoritmos
 
-El problema es de rutas de vehículos con capacidad y plazos (VRP). Se resuelve de cinco formas,
-y todas pasan por el mismo simulador, así que la comparación es justa:
+El problema es de rutas de vehículos con capacidad y plazos (VRP). Se resuelve de tres formas,
+y las tres pasan por el mismo simulador, así que la comparación es justa. Un vehículo por pedido
+(lo que hace hoy la subcontrata) se calcula siempre como punto de partida, pero no se elige como
+algoritmo:
 
 | Algoritmo | Tipo | Idea |
 |---|---|---|
-| Un vehículo por pedido | Línea base | Cada pedido es un viaje (lo que hace la subcontrata). |
-| Vecino más cercano | Búsqueda voraz | Desde Mataró, ir siempre al pedido más cercano que quepa y llegue a tiempo. |
 | Ahorros + mejora local | Búsqueda heurística | Clarke-Wright: unir los viajes que más km ahorran juntos; luego 2-opt y recolocación de pedidos entre viajes. |
 | **IA propia** | **Red neuronal + aprendizaje por refuerzo** | Red de atención (como un Transformer) que construye las rutas destino a destino. Aprende sola: cada reparto que hace se puntúa con sus km. |
 | Google OR-Tools | Solver profesional | Referencia de la industria (búsqueda local guiada). Se resuelve antes en Python; en la web se comprueban sus viajes. |
@@ -151,9 +151,8 @@ plan, antes de las incidencias (`node ia/comparar.js`):
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Ahorros + mejora local | 22 | 23 | 37.394 | +0.0 % | 50.236 € | 133/133 | 0.1 s |
 | Google OR-Tools | 23 | 23 | 37.749 | +0.9 % | 51.377 € | 133/133 | 360 s (Python) |
-| IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.609 € | 133/133 | 4.5 s |
+| IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.609 € | 133/133 | 4.6 s |
 | IA + mejora local (híbrido) | 23 | 23 | 38.079 | +1.8 % | 51.675 € | 133/133 | 2.2 s |
-| Vecino más cercano | 24 | 24 | 41.045 | +9.8 % | 53.772 € | 133/133 | 0.1 s |
 | Un vehículo por pedido | 85 | 133 | 184.937 | +394.6 % | 176.610 € | 129/133 | 0.1 s |
 
 **Modo enunciado**
@@ -163,8 +162,7 @@ plan, antes de las incidencias (`node ia/comparar.js`):
 | Ahorros + mejora local | 24 | 30 | 46.974 | +0.0 % | 56.369 € | 133/133 | 0.0 s |
 | Google OR-Tools | 24 | 30 | 46.377 | -1.3 % | 55.652 € | 133/133 | 45 s (Python) |
 | IA propia (red neuronal) | 25 | 29 | 47.543 | +1.2 % | 57.052 € | 133/133 | 2.0 s |
-| IA + mejora local (híbrido) | 25 | 29 | 47.059 | +0.2 % | 56.471 € | 133/133 | 0.9 s |
-| Vecino más cercano | 27 | 30 | 52.652 | +12.1 % | 63.182 € | 133/133 | 0.0 s |
+| IA + mejora local (híbrido) | 25 | 29 | 47.059 | +0.2 % | 56.471 € | 133/133 | 1.0 s |
 | Un vehículo por pedido | 90 | 133 | 184.937 | +293.7 % | 221.925 € | 133/133 | 0.1 s |
 
 **Incertidumbre** (10 tiradas de incidencias "muchas"): pedidos tarde de media
@@ -172,7 +170,6 @@ plan, antes de las incidencias (`node ia/comparar.js`):
 - Ahorros + mejora local: 0.6 de media, 4 en el peor caso
 - IA propia (red neuronal): 0.7 de media, 3 en el peor caso
 - Google OR-Tools: 0.8 de media, 2 en el peor caso
-- Vecino más cercano: 0.0 de media, 0 en el peor caso
 
 **Generalización** (escenarios que la IA no vio al entrenar)
 

@@ -4,7 +4,7 @@ const data = require('../web/data/pedidos.json');
 data.distancias = require('../web/data/distancias.json');
 const assert = require('assert');
 const fila = (nombre, p) => { const k = p.kpi; console.log(nombre.padEnd(34), String(k.flota).padStart(3), 'camiones', String(k.viajes).padStart(4), 'viajes', Math.round(k.km).toLocaleString('es-ES').padStart(8), 'km', Math.round(k.coste).toLocaleString('es-ES').padStart(8), '€', `${k.aTiempo}/${k.pedidos}`, 'en plazo', 'fuente=' + k.fuente, Math.round(k.ms) + 'ms'); };
-for (const alg of ['ahorros', 'vecino', 'directo']) {
+for (const alg of ['ahorros', 'directo']) {
   const r = M.planificar(data, { algoritmo: alg, distancias: 'recta' });
   const c = M.planificar(data, { algoritmo: alg, distancias: 'carretera' });
   fila(alg + ' (línea recta × 1,25)', r);

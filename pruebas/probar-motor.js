@@ -71,7 +71,7 @@ function comprobar(plan, nombre) {
 }
 
 const R = {}, E = M.MODOS.enunciado;
-const ALGS = ['ahorros', 'vecino', 'directo'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
+const ALGS = ['ahorros', 'directo'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
 for (const alg of ALGS) comprobar(M.planificar(data, { algoritmo: alg }), 'realista ' + alg);
 for (const alg of ALGS) comprobar(M.planificar(data, Object.assign({ algoritmo: alg }, E)), 'enunciado ' + alg);
 if (data.iaModelo) {

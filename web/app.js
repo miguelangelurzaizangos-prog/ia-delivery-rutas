@@ -32,6 +32,8 @@ try {
   // Parámetros de versiones anteriores: solo se recuperan si ya existían los de esta versión
   if (g.normativa) Object.assign(P, g);
 } catch (e) {}
+// Un algoritmo guardado que ya no se ofrece (versiones anteriores tenían cinco) vuelve al de por defecto
+if (!M.ALGORITMOS[P.algoritmo] || M.ALGORITMOS[P.algoritmo].referencia) P.algoritmo = M.PARAMS_DEFECTO.algoritmo;
 P.vehiculos = M.VEHICULOS.map(b => Object.assign({}, b, (Array.isArray(P.vehiculos) ? P.vehiculos : []).find(v => v.id === b.id) || {}));
 let DATOS_VIVOS = { precios: null, meteo: null };   // precio del gasóleo de hoy y previsión actualizada
 let cortes = [];                                     // carreteras cortadas a mano en el mapa
@@ -941,19 +943,17 @@ function textoFlota(k) {
   return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0];
 }
 function pintarResumen() {
-  const k = PLAN.kpi, d = CMP.directo?.kpi, mejor = CMP.ahorros?.kpi;
+  const k = PLAN.kpi, d = CMP.directo?.kpi;   // un vehículo por pedido: el punto de partida
   const tarde = k.pedidos - k.aTiempo, tardePlan = k.pedidos - k.aTiempoPlan, porIncid = k.aTiempoPlan - k.aTiempo;
   const realista = P.flota === 'tipos', flotaTxt = textoFlota(k);
   const f0 = new Date(Math.min(...DATA.pedidos.map(p => +new Date(p.fecha.replace(' ', 'T')))));
   $('#meta').innerHTML = `Pedidos recibidos el <b>${esc(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(f0))}</b><br>Primeros vehículos listos el <b>${esc(cuando(0))}</b>`;
   const quien = realista ? flotaTxt + (k.flota === 1 ? ' basta' : ' bastan') : `${k.flota} camiones propios bastan`;
   $('#titulo').textContent = tardePlan === 0
-    ? (P.algoritmo === 'directo' ? `Con un vehículo por pedido harían falta ${k.flota}` : porIncid > 0 ? `${quien} sobre el papel; con las incidencias, ${porIncid} ${porIncid === 1 ? 'pedido llega' : 'pedidos llegan'} tarde` : `${quien} para servir los ${k.pedidos} pedidos a tiempo`)
+    ? (porIncid > 0 ? `${quien} sobre el papel; con las incidencias, ${porIncid} ${porIncid === 1 ? 'pedido llega' : 'pedidos llegan'} tarde` : `${quien} para servir los ${k.pedidos} pedidos a tiempo`)
     : tardePlan === k.pedidos ? `Ninguno de los ${k.pedidos} pedidos llega antes de su fecha límite`
     : `${k.flota} vehículos, pero ${tarde} de ${k.pedidos} pedidos llegan fuera de plazo`;
-  $('#subtitulo').textContent = `${k.viajes} viajes de ida y vuelta desde Mataró, ${nf0.format(k.km)} km y ${eur.format(k.coste)}. ` + (!d ? '' : P.algoritmo === 'directo'
-    ? `Agrupando pedidos en el mismo vehículo bastan ${mejor.flota} y ${nf0.format(mejor.km)} km.`
-    : `Si cada pedido fuera en su propio vehículo harían falta ${d.flota} y ${nf0.format(d.km)} km.`);
+  $('#subtitulo').textContent = `${k.viajes} viajes de ida y vuelta desde Mataró, ${nf0.format(k.km)} km y ${eur.format(k.coste)}. ` + (!d ? '' : `Si cada pedido fuera en su propio vehículo, como hoy, harían falta ${d.flota} y ${nf0.format(d.km)} km.`);
   const perd = k.horasTrafico + k.horasMeteo + k.horasIncid;
   $('#kpis').innerHTML = `
     <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">${realista ? 'vehículos frigoríficos' : 'camiones en la flota'}</div><div class="d" style="color:var(--ink)">${realista ? esc(flotaTxt) : ''}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} menos que uno por pedido</div>` : ''}</div></div>
@@ -963,7 +963,7 @@ function pintarResumen() {
     <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>
     <div class="kpi"><div class="v">${esc(horas(perd))}</div><div class="k">perdidas en atascos, mal tiempo e incidencias</div></div>
     <div class="kpi"><div class="v">${nf1.format(k.co2 / 1000)} t</div><div class="k">de CO₂</div><div class="d" style="color:var(--muted)">${nf0.format(k.litros)} L de gasóleo</div></div>`;
-  const algs = ['ahorros', 'ia', 'ortools', 'vecino', 'directo'].filter(a => CMP[a] !== null && (!M.ALGORITMOS[a].necesita || DATA[M.ALGORITMOS[a].necesita]));
+  const algs = ['ahorros', 'ia', 'ortools'].filter(a => CMP[a] !== null && (!M.ALGORITMOS[a].necesita || DATA[M.ALGORITMOS[a].necesita]));
   const listo = algs.every(a => CMP[a]);
   if (listo) algs.splice(0, algs.length, ...algs.filter(a => CMP[a].kpi));
   if (listo && algs.length) {
@@ -1387,7 +1387,8 @@ function recalcular() {
   const plan = M.planificar(datos, P);
   if (plan.error) { mostrarError(plan.error); return; }
   mostrarError('');
-  // Los otros dos algoritmos se calculan justo después, para que el mapa responda enseguida
+  // Los otros algoritmos (y el punto de partida, un vehículo por pedido) se calculan justo después,
+  // para que el mapa responda enseguida
   CMP = { [P.algoritmo]: plan };
   const gen = ++genPlan;
   clearTimeout(tCmp);

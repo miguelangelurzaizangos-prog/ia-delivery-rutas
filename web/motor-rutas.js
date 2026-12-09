@@ -19,10 +19,12 @@
    "ejecuta" el plan con incidencias que nadie conocía (accidentes, retenciones,
    obras y cortes de carretera) para ver qué pasa de verdad.
 
-   Tres algoritmos para poder compararlos:
-     directo   → un vehículo por pedido (lo que hace hoy la subcontrata)
-     vecino    → vecino más cercano (voraz, rápido y sencillo)
+   Tres métodos para poder compararlos:
      ahorros   → Clarke-Wright + 2-opt + recolocación entre rutas
+     ia        → IA propia: red neuronal de atención entrenada por refuerzo (ia-rutas.js)
+     ortools   → rutas de Google OR-Tools, resueltas antes en Python (ia/resolver_ortools.py)
+   Y un punto de partida que no se elige como algoritmo:
+     directo   → un vehículo por pedido (lo que hace hoy la subcontrata)
    Funciona igual en el navegador (window.MotorRutas) y en Node (require).
    ========================================================================== */
 (function (root) {
@@ -827,35 +829,12 @@
     return k;
   }
 
-  /* ---------- Algoritmo 1: un vehículo por pedido ---------- */
+  /* ---------- Punto de partida: un vehículo por pedido ---------- */
   function rutasDirecto(esc) {
     return esc.nodos.map(nd => [nd.i]);
   }
 
-  /* ---------- Algoritmo 2: vecino más cercano ---------- */
-  function rutasVecino(esc) {
-    const { nodos, dist, n } = esc;
-    const libre = new Set(nodos.map(nd => nd.i));
-    const rutas = [];
-    while (libre.size) {
-      const ruta = [];
-      let actual = 0;
-      for (;;) {
-        let mejor = -1, mejorD = Infinity;
-        for (const i of libre) {
-          const d = dist[actual * n + i + 1];
-          if (d < mejorD && evaluar(esc, [...ruta, i], 0)) { mejor = i; mejorD = d; }
-        }
-        if (mejor < 0) break;
-        ruta.push(mejor); libre.delete(mejor); actual = mejor + 1;
-      }
-      if (!ruta.length) { const i = libre.values().next().value; ruta.push(i); libre.delete(i); }
-      rutas.push(ruta);
-    }
-    return rutas;
-  }
-
-  /* ---------- Algoritmo 3: Clarke-Wright (ahorros) + mejora local ---------- */
+  /* ---------- Algoritmo 1: Clarke-Wright (ahorros) + mejora local ---------- */
   function kmRuta(esc, ruta) {
     const { dist, n } = esc;
     let km = 0, prev = 0;
@@ -1191,8 +1170,8 @@
   }
 
   const ALGORITMOS = {
-    directo: { nombre: 'Un vehículo por pedido', fn: rutasDirecto },
-    vecino: { nombre: 'Vecino más cercano', fn: rutasVecino },
+    // Punto de partida para medir el ahorro; no se ofrece como algoritmo en el dashboard
+    directo: { nombre: 'Un vehículo por pedido', fn: rutasDirecto, referencia: true },
     ahorros: { nombre: 'Ahorros + mejora local', fn: rutasAhorros },
     ia: { nombre: 'IA propia (red neuronal)', fn: rutasIA, necesita: 'iaModelo' },
     ortools: { nombre: 'Google OR-Tools', fn: rutasORTools, necesita: 'ortools' }

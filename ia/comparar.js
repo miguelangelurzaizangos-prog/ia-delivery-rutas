@@ -1,7 +1,7 @@
 /**
  * Comparación justa de todos los métodos con el MISMO simulador y los mismos 133 pedidos:
- * un vehículo por pedido, vecino más cercano, Clarke-Wright + mejora local, IA propia y
- * Google OR-Tools, en los dos modos (realista y como el enunciado).
+ * Clarke-Wright + mejora local, IA propia y Google OR-Tools, más un vehículo por pedido como
+ * punto de partida, en los dos modos (realista y como el enunciado).
  *
  *   node ia/comparar.js            → tabla en pantalla + ia/resultados/comparacion.json
  *   node ia/comparar.js --rapido   → la IA con menos salidas (para probar)
@@ -53,7 +53,7 @@ function robustez(opc, semillas) {
   data.iaModelo = leerSi('ia-modelo.json');
   data.ortools = leerSi('ortools.json');
   const out = {};
-  for (const alg of ['ahorros', 'ia', 'ortools', 'vecino']) {
+  for (const alg of ['ahorros', 'ia', 'ortools']) {
     if (!M.ALGORITMOS[alg] || (M.ALGORITMOS[alg].necesita && !data[M.ALGORITMOS[alg].necesita])) continue;
     const tarde = [];
     for (let s = 1; s <= semillas; s++) {

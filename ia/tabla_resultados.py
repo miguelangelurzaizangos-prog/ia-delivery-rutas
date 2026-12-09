@@ -5,7 +5,7 @@ import os
 AQUI = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(AQUI, 'resultados', 'comparacion.json'), encoding='utf-8'))
 num = lambda x: f'{x:,.0f}'.replace(',', '.')
-ORDEN = ['ahorros', 'ortools', 'ia', 'ia+mejora', 'vecino', 'directo']
+ORDEN = ['ahorros', 'ortools', 'ia', 'ia+mejora', 'directo']
 
 
 def tabla(modo):
