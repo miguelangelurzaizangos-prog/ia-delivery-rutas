@@ -19,6 +19,9 @@ const data = leer('pedidos.json');
 data.distancias = leer('distancias.json');
 data.meteo = leer('meteo.json');
 data.precios = leer('precios.json');
+// IA propia y Google OR-Tools (si están sus datos)
+if (fs.existsSync(W + 'ia-modelo.json')) data.iaModelo = leer('ia-modelo.json');
+if (fs.existsSync(W + 'ortools.json')) data.ortools = leer('ortools.json');
 
 function comprobar(plan, nombre) {
   if (plan.error) { console.log(nombre.padEnd(30), 'ERROR', plan.error); return; }
@@ -68,8 +71,15 @@ function comprobar(plan, nombre) {
 }
 
 const R = {}, E = M.MODOS.enunciado;
-for (const alg of ['ahorros', 'vecino', 'directo']) comprobar(M.planificar(data, { algoritmo: alg }), 'realista ' + alg);
-for (const alg of ['ahorros', 'vecino', 'directo']) comprobar(M.planificar(data, Object.assign({ algoritmo: alg }, E)), 'enunciado ' + alg);
+const ALGS = ['ahorros', 'vecino', 'directo'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
+for (const alg of ALGS) comprobar(M.planificar(data, { algoritmo: alg }), 'realista ' + alg);
+for (const alg of ALGS) comprobar(M.planificar(data, Object.assign({ algoritmo: alg }, E)), 'enunciado ' + alg);
+if (data.iaModelo) {
+  comprobar(M.planificar(data, { algoritmo: 'ia', incidencias: 'muchas' }), 'IA, muchas incidencias');
+  comprobar(M.planificar(data, Object.assign({ algoritmo: 'ia' }, E, { capacidad: 20000 })), 'IA, enunciado 20.000 u');
+  comprobar(M.planificar(data, { algoritmo: 'ia', vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'IA, sin tráileres');
+}
+if (data.ortools) comprobar(M.planificar(data, Object.assign({ algoritmo: 'ortools' }, E, { capacidad: 20000 })), 'OR-Tools, 20.000 u (reparado)');
 comprobar(M.planificar(data, { incidencias: 'muchas' }), 'muchas incidencias');
 comprobar(M.planificar(data, { incidencias: 'muchas', semilla: 7 }), 'muchas incidencias, semilla 7');
 comprobar(M.planificar(data, { trafico: 'intenso', meteo: 'no' }), 'tráfico intenso, sin tiempo');

@@ -1123,10 +1123,79 @@
 
   /* ---------- Orquestación ---------- */
 
+  /* ---------- Algoritmo 4: IA propia (red neuronal entrenada por refuerzo) ---------- */
+  function rutasIA(esc) {
+    const IA = root.IARutas || (typeof require === 'function' ? require('./ia-rutas.js') : null);
+    if (!IA || !esc.modeloIA) return null;
+    const rutas = IA.rutas(esc, esc.modeloIA, esc.P.iaOpciones);
+    // Híbrido (solo para el análisis): la IA construye y la búsqueda local de siempre pule
+    if (esc.P.iaOpciones && esc.P.iaOpciones.mejora) return recolocar(esc, rutas.map(r => dosOpt(esc, r))).map(r => dosOpt(esc, r));
+    return rutas;
+  }
+
+  /* ---------- Algoritmo 5: Google OR-Tools (resuelto antes en Python, ia/resolver_ortools.py) ---------- */
+  /**
+   * OR-Tools no funciona en el navegador: sus rutas se calculan antes con los parámetros por defecto
+   * y aquí se comprueban con el simulador. Si con los ajustes actuales un viaje ya no cabe o no
+   * llega a tiempo, se parte en trozos que sí (y se cuenta en esc.reparados).
+   */
+  function rutasExternas(esc, lista) {
+    if (!lista) return null;
+    const porId = new Map(esc.nodos.map(nd => [nd.id, nd.i]));
+    const usados = new Set();
+    const rutas = [];
+    esc.reparados = 0;
+    const sueltos = [];
+    for (const ids of lista) {
+      let r = ids.map(id => porId.get(id)).filter(i => i !== undefined && !usados.has(i));
+      r.forEach(i => usados.add(i));
+      if (!r.length) continue;
+      if (evaluar(esc, r, 0)) { rutas.push(r); continue; }
+      // Reparación: se sacan del viaje los pedidos que no caben o llegan tarde (el que más estorba primero)
+      esc.reparados++;
+      while (r.length && !evaluar(esc, r, 0)) {
+        let mejor = -1, mejorKm = Infinity;
+        for (let k = 0; k < r.length; k++) {
+          const sin = r.filter((_, x) => x !== k);
+          if (!sin.length || evaluar(esc, sin, 0)) { const km = sin.length ? kmRuta(esc, sin) : 0; if (km < mejorKm) { mejor = k; mejorKm = km; } }
+        }
+        if (mejor < 0) mejor = r.length - 1;      // ninguno arregla el viaje él solo: se quita el último
+        sueltos.push(r[mejor]);
+        r = r.filter((_, x) => x !== mejor);
+      }
+      if (r.length) rutas.push(r);
+    }
+    for (const nd of esc.nodos) if (!usados.has(nd.i)) sueltos.push(nd.i);   // pedidos nuevos
+    // Cada pedido suelto va al hueco más barato de otro viaje donde quepa y llegue a tiempo; si no hay, solo
+    for (const i of sueltos) {
+      let mejor = null;
+      for (let rb = 0; rb < rutas.length; rb++) {
+        if (!cabe(esc, cargaDe(esc, [...rutas[rb], i]), esc.vehRuta)) continue;
+        const base = kmRuta(esc, rutas[rb]);
+        for (let pos = 0; pos <= rutas[rb].length; pos++) {
+          const cand = [...rutas[rb].slice(0, pos), i, ...rutas[rb].slice(pos)];
+          const coste = kmRuta(esc, cand) - base;
+          if ((!mejor || coste < mejor.coste) && evaluar(esc, cand, 0)) mejor = { rb, cand, coste };
+        }
+      }
+      if (mejor) rutas[mejor.rb] = mejor.cand; else rutas.push([i]);
+    }
+    return rutas;
+  }
+  function rutasORTools(esc) {
+    const sol = esc.ortools && esc.ortools.soluciones;
+    if (!sol) return null;
+    const modo = esc.P.flota === 'homogenea' ? 'enunciado' : 'realista';
+    const s = sol[`${modo}:${esc.vehRuta.id}`];
+    return s ? rutasExternas(esc, s.rutas) : null;
+  }
+
   const ALGORITMOS = {
     directo: { nombre: 'Un vehículo por pedido', fn: rutasDirecto },
     vecino: { nombre: 'Vecino más cercano', fn: rutasVecino },
-    ahorros: { nombre: 'Ahorros + mejora local', fn: rutasAhorros }
+    ahorros: { nombre: 'Ahorros + mejora local', fn: rutasAhorros },
+    ia: { nombre: 'IA propia (red neuronal)', fn: rutasIA, necesita: 'iaModelo' },
+    ortools: { nombre: 'Google OR-Tools', fn: rutasORTools, necesita: 'ortools' }
   };
 
   /**
@@ -1161,19 +1230,30 @@
     }
     esc.vehRuta = alternativas[alternativas.length - 1];
     const imposibles = marcarImposibles(esc);
+    esc.modeloIA = data.iaModelo || null;
+    esc.ortools = data.ortools || null;
+    esc._factible = r => evaluar(esc, r, 0);
+    const alg = ALGORITMOS[P.algoritmo];
+    if (!alg) return { error: `Algoritmo desconocido: ${P.algoritmo}`, P };
+    if (alg.necesita && !data[alg.necesita]) return { error: `Faltan los datos de «${alg.nombre}» (web/data/${alg.necesita === 'iaModelo' ? 'ia-modelo' : 'ortools'}.json).`, P };
 
     let mejor = null;
     const probar = P.algoritmo === 'directo' ? [esc.vehRuta] : alternativas;
+    const tAlg = (typeof performance !== 'undefined' ? performance : Date).now();
     for (const V of probar) {
       esc.vehRuta = V;
-      const rutas = ALGORITMOS[P.algoritmo].fn(esc);
+      esc.reparados = 0;
+      const rutas = alg.fn(esc);
+      if (!rutas) continue;                       // OR-Tools sin solución para este vehículo
       const viajesV = rutas.map(r => ({ ruta: r, veh: P.flota === 'tipos' ? elegirVehiculo(esc, r) : V }));
       const camiones = asignarFlota(esc, viajesV);
       const esperaMuelles = programarMuelles(esc, camiones);
       const res = resumirSolucion(esc, camiones);
       if (!mejor || res.tarde < mejor.tarde || (res.tarde === mejor.tarde && res.coste < mejor.coste - 1e-6))
-        mejor = Object.assign({ V, camiones, esperaMuelles }, res);
+        mejor = Object.assign({ V, camiones, esperaMuelles, reparados: esc.reparados || 0 }, res);
     }
+    if (!mejor) return { error: `«${alg.nombre}» no tiene rutas para estos ajustes.`, P };
+    const msAlgoritmo = (typeof performance !== 'undefined' ? performance : Date).now() - tAlg;
     esc.vehRuta = mejor.V;
     const camiones = mejor.camiones;
     const viajes = camiones.flatMap(c => c.viajes);
@@ -1244,6 +1324,7 @@
         velMedia: (km - suma(v => v.sim.kmDesvio)) / Math.max(1e-9, horasCond - suma(v => v.sim.horasIncid)),
         finH, dias,
         ultimaEntregaH: Math.max(...entregas.map(e => e.llegadaH)),
+        reparados: mejor.reparados, msAlgoritmo,
         ms: tFin - tIni
       }
     };

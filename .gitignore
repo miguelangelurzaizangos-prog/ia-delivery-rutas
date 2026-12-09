@@ -11,3 +11,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+# IA: puntos de control intermedios (el modelo final es ia/modelo/modelo.pt)
+ia/modelo_esp*/
+ia/modelo/ultimo.pt

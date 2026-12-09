@@ -12,7 +12,11 @@ for (const alg of ['ahorros', 'vecino', 'directo']) {
   // invariantes
   const vistos = c.viajes.flatMap(v => v.ruta).sort((a, b) => a - b);
   assert.deepStrictEqual(vistos, c.esc.nodos.map(n => n.i));
-  for (const v of c.viajes) assert(v.sim.u <= c.P.capacidad);
+  for (const v of c.viajes) {
+    const q = v.sim.carga;
+    if (c.P.flota === 'tipos') assert(q.pales <= v.veh.pales && q.kg <= v.veh.kg + 1e-6 && q.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
+    else assert(q.u <= c.P.capacidad, 'capacidad en unidades');
+  }
   assert.strictEqual(c.esc.estimadas, 0, 'todas las distancias deben ser reales');
 }
 // Verificar que la km de un viaje coincide con la suma de la tabla

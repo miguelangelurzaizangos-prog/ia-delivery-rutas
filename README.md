@@ -57,6 +57,9 @@ web/                      VERSIÓN PRINCIPAL (Mapbox + deck.gl)
   data/precios.json       precio del gasóleo guardado (la página pide el de hoy al abrirse)
   data/trazados.json      trazados de carretera ya descargados
   data/geo.json           provincias de España
+  ia-rutas.js             la red neuronal de rutas en el navegador
+  data/ia-modelo.json     pesos de la red entrenada
+  data/ortools.json       rutas de Google OR-Tools
   vendor/                 mapbox-gl 3.36 y deck.gl 9.4
 maqueta-3d/               versión anterior con three.js (funciona sin internet)
 herramientas/
@@ -65,8 +68,9 @@ herramientas/
   descargar_precios.py    Ministerio (precio del gasóleo) → web/data/precios.json
   calcular_distancias.py  OpenRouteService → web/data/distancias.json
   parse_sql.py            volcado MySQL → pedidos.json (sin volumen)
+ia/                       la IA propia de rutas y la comparación con Google OR-Tools (ver más abajo)
 pruebas/
-  probar-motor.js         capacidad, cada pedido una vez, sin solapes y normativa de conducción
+  probar-motor.js         capacidad, cada pedido una vez, sin solapes y normativa (también IA y OR-Tools)
   probar-carretera.js     compara distancias reales con la línea recta
 ```
 
@@ -86,19 +90,102 @@ python herramientas/calcular_distancias.py    # solo si cambian los destinos (pi
 ## Pruebas
 
 ```
-node pruebas/probar-motor.js [ruta/a/BDIADelivery_MySQL.sql]
+node pruebas/probar-motor.js [ruta/a/BDIADelivery_MySQL.sql]   # motor, también con la IA y OR-Tools
+node pruebas/probar-carretera.js                               # distancias reales frente a línea recta
+python pruebas/probar-ia.py                                    # la red da las mismas rutas en Python y en el navegador
 ```
 
 ## Algoritmos
 
-No hay modelos de IA entrenados: el problema es de optimización de rutas (VRP) y se resuelve
-con algoritmos de búsqueda heurística.
+El problema es de rutas de vehículos con capacidad y plazos (VRP). Se resuelve de cinco formas,
+y todas pasan por el mismo simulador, así que la comparación es justa:
 
-| Algoritmo | Idea |
-|---|---|
-| Un vehículo por pedido | Línea base: cada pedido es un viaje (lo que hace la subcontrata). |
-| Vecino más cercano | Desde Mataró, ir siempre al pedido más cercano que quepa y llegue a tiempo. |
-| Ahorros + mejora local | Clarke-Wright: unir los viajes que más km ahorran juntos; luego 2-opt y recolocación de pedidos entre viajes. |
+| Algoritmo | Tipo | Idea |
+|---|---|---|
+| Un vehículo por pedido | Línea base | Cada pedido es un viaje (lo que hace la subcontrata). |
+| Vecino más cercano | Búsqueda voraz | Desde Mataró, ir siempre al pedido más cercano que quepa y llegue a tiempo. |
+| Ahorros + mejora local | Búsqueda heurística | Clarke-Wright: unir los viajes que más km ahorran juntos; luego 2-opt y recolocación de pedidos entre viajes. |
+| **IA propia** | **Red neuronal + aprendizaje por refuerzo** | Red de atención (como un Transformer) que construye las rutas destino a destino. Aprende sola: cada reparto que hace se puntúa con sus km. |
+| Google OR-Tools | Solver profesional | Referencia de la industria (búsqueda local guiada). Se resuelve antes en Python; en la web se comprueban sus viajes. |
+
+### La IA propia
+
+```
+ia/
+  modelo.py               la red (codificador de atención + decodificador) y las reglas del reparto
+  datos_ia.py             repartos de entrenamiento con los 1.500 destinos reales de la BD
+  entrenar.py             entrenamiento por refuerzo (REINFORCE con base POMO)
+  exportar_escenario.js   exporta los 133 pedidos reales tal como los ve el motor
+  exportar_pesos.py       pesos entrenados → web/data/ia-modelo.json
+  resolver_ortools.py     Google OR-Tools con las mismas reglas → web/data/ortools.json
+  validar_rutas.js        comprueba con el simulador completo los viajes de OR-Tools
+  comparar.js             tabla comparativa, incertidumbre (10 tiradas) y generalización
+  modelo/registro.csv     curva de entrenamiento
+  resultados/             resultados de la comparación
+web/ia-rutas.js           la misma red funcionando en el navegador (sin librerías)
+```
+
+Para volver a entrenar (necesita Python 3.11+, `pip install torch ortools`):
+
+```
+node ia/exportar_escenario.js
+python ia/entrenar.py --minutos 90 --hilos 1              # fase general
+python ia/entrenar.py --minutos 30 --hilos 1 --continuar --especializar   # ajuste al reparto real
+python ia/exportar_pesos.py
+python ia/resolver_ortools.py --segundos 45
+node ia/comparar.js
+```
+
+`--hilos 1` importa: con dos hilos en un ordenador ocupado, PyTorch va decenas de veces más lento.
+
+### Resultados (9 de diciembre de 2026)
+
+La red tiene 694.528 parámetros (3 capas de atención × 8 cabezas, vectores de 128). Entrenó
+57 minutos en un núcleo de CPU: 16.000 días de reparto simulados, primero generales (1.500
+destinos reales) y después especializándose en variaciones de los 133 pedidos reales. Cifras del
+plan, antes de las incidencias (`node ia/comparar.js`):
+
+**Modo realista**
+
+| Método | Vehículos | Viajes | Km (plan) | vs Clarke-Wright | Coste (plan) | A tiempo | Cálculo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ahorros + mejora local | 22 | 23 | 37.394 | +0.0 % | 50.236 € | 133/133 | 0.1 s |
+| Google OR-Tools | 23 | 23 | 37.749 | +0.9 % | 51.377 € | 133/133 | 360 s (Python) |
+| IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.609 € | 133/133 | 4.5 s |
+| IA + mejora local (híbrido) | 23 | 23 | 38.079 | +1.8 % | 51.675 € | 133/133 | 2.2 s |
+| Vecino más cercano | 24 | 24 | 41.045 | +9.8 % | 53.772 € | 133/133 | 0.1 s |
+| Un vehículo por pedido | 85 | 133 | 184.937 | +394.6 % | 176.610 € | 129/133 | 0.1 s |
+
+**Modo enunciado**
+
+| Método | Vehículos | Viajes | Km (plan) | vs Clarke-Wright | Coste (plan) | A tiempo | Cálculo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ahorros + mejora local | 24 | 30 | 46.974 | +0.0 % | 56.369 € | 133/133 | 0.0 s |
+| Google OR-Tools | 24 | 30 | 46.377 | -1.3 % | 55.652 € | 133/133 | 45 s (Python) |
+| IA propia (red neuronal) | 25 | 29 | 47.543 | +1.2 % | 57.052 € | 133/133 | 2.0 s |
+| IA + mejora local (híbrido) | 25 | 29 | 47.059 | +0.2 % | 56.471 € | 133/133 | 0.9 s |
+| Vecino más cercano | 27 | 30 | 52.652 | +12.1 % | 63.182 € | 133/133 | 0.0 s |
+| Un vehículo por pedido | 90 | 133 | 184.937 | +293.7 % | 221.925 € | 133/133 | 0.1 s |
+
+**Incertidumbre** (10 tiradas de incidencias "muchas"): pedidos tarde de media
+
+- Ahorros + mejora local: 0.6 de media, 4 en el peor caso
+- IA propia (red neuronal): 0.7 de media, 3 en el peor caso
+- Google OR-Tools: 0.8 de media, 2 en el peor caso
+- Vecino más cercano: 0.0 de media, 0 en el peor caso
+
+**Generalización** (escenarios que la IA no vio al entrenar)
+
+| Escenario | Clarke-Wright | IA propia | Diferencia |
+|---|---:|---:|---:|
+| Enunciado, camión de 20.000 u | 35 veh · 66.608 km | 35 veh · 67.890 km | +1.9 % |
+| Enunciado, camión de 45.000 u | 18 veh · 32.907 km | 18 veh · 34.114 km | +3.7 % |
+| Realista, sin tráileres (solo rígidos) | 49 veh · 96.694 km | 48 veh · 96.134 km | -0.6 % |
+| Realista, la mitad de los pedidos | 11 veh · 19.639 km | 12 veh · 20.729 km | +5.6 % |
+| Enunciado, velocidad media 60 km/h | 28 veh · 47.011 km | 28 veh · 49.156 km | +4.6 % |
+| Realista, vida residual exigida 80 % | 24 veh · 37.801 km | 25 veh · 40.446 km | +7.0 % |
+
+![Curva de aprendizaje](ia/graficos/curva_aprendizaje_es.png)
 
 Con flota por tipos, las rutas se construyen pensando en cada tamaño de vehículo; a cada ruta se
 le pone el vehículo más barato que la lleva a tiempo, y se queda la alternativa más barata.

@@ -1,0 +1,465 @@
+{
+ "realista": {
+  "directo": {
+   "nombre": "Un vehículo por pedido",
+   "flota": 85,
+   "flotaTipos": {
+    "rigido": 85
+   },
+   "viajes": 133,
+   "kmPlan": 184937,
+   "km": 184968,
+   "costePlan": 176610,
+   "coste": 176737,
+   "aTiempoPlan": 129,
+   "aTiempo": 129,
+   "pedidos": 133,
+   "ocupacion": 43.3,
+   "co2": 118631,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 101,
+   "ms": 159,
+   "segundosOffline": null,
+   "vehiculoReferencia": "trailer"
+  },
+  "vecino": {
+   "nombre": "Vecino más cercano",
+   "flota": 24,
+   "flotaTipos": {
+    "trailer": 23,
+    "rigido": 1
+   },
+   "viajes": 24,
+   "kmPlan": 41045,
+   "km": 41076,
+   "costePlan": 53772,
+   "coste": 53821,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 90.9,
+   "co2": 36865,
+   "dias": 3,
+   "reparados": 0,
+   "msAlgoritmo": 74,
+   "ms": 112,
+   "segundosOffline": null,
+   "vehiculoReferencia": "trailer"
+  },
+  "ahorros": {
+   "nombre": "Ahorros + mejora local",
+   "flota": 22,
+   "flotaTipos": {
+    "trailer": 22
+   },
+   "viajes": 23,
+   "kmPlan": 37394,
+   "km": 37425,
+   "costePlan": 50236,
+   "coste": 50329,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 93.6,
+   "co2": 34932,
+   "dias": 3,
+   "reparados": 0,
+   "msAlgoritmo": 85,
+   "ms": 104,
+   "segundosOffline": null,
+   "vehiculoReferencia": "trailer"
+  },
+  "ia": {
+   "nombre": "IA propia (red neuronal)",
+   "flota": 23,
+   "flotaTipos": {
+    "trailer": 23
+   },
+   "viajes": 23,
+   "kmPlan": 39059,
+   "km": 39090,
+   "costePlan": 52609,
+   "coste": 52752,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 93.6,
+   "co2": 36944,
+   "dias": 3,
+   "reparados": 0,
+   "msAlgoritmo": 4459,
+   "ms": 4474,
+   "segundosOffline": null,
+   "vehiculoReferencia": "trailer"
+  },
+  "ortools": {
+   "nombre": "Google OR-Tools",
+   "flota": 23,
+   "flotaTipos": {
+    "trailer": 23
+   },
+   "viajes": 23,
+   "kmPlan": 37749,
+   "km": 37811,
+   "costePlan": 51377,
+   "coste": 51509,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 93.7,
+   "co2": 35650,
+   "dias": 3,
+   "reparados": 1,
+   "msAlgoritmo": 31,
+   "ms": 44,
+   "segundosOffline": 360,
+   "vehiculoReferencia": "trailer"
+  },
+  "ia+mejora": {
+   "nombre": "IA + mejora local (híbrido)",
+   "flota": 23,
+   "flotaTipos": {
+    "trailer": 23
+   },
+   "viajes": 23,
+   "kmPlan": 38079,
+   "km": 38110,
+   "costePlan": 51675,
+   "coste": 51732,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 93.6,
+   "co2": 35713,
+   "dias": 3,
+   "reparados": 0,
+   "msAlgoritmo": 2166,
+   "ms": 2179,
+   "segundosOffline": null,
+   "vehiculoReferencia": "trailer"
+  }
+ },
+ "enunciado": {
+  "directo": {
+   "nombre": "Un vehículo por pedido",
+   "flota": 90,
+   "flotaTipos": {
+    "homogeneo": 90
+   },
+   "viajes": 133,
+   "kmPlan": 184937,
+   "km": 184937,
+   "costePlan": 221925,
+   "coste": 221925,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 20.5,
+   "co2": 142895,
+   "dias": 3,
+   "reparados": 0,
+   "msAlgoritmo": 53,
+   "ms": 61,
+   "segundosOffline": null,
+   "vehiculoReferencia": "homogeneo"
+  },
+  "vecino": {
+   "nombre": "Vecino más cercano",
+   "flota": 27,
+   "flotaTipos": {
+    "homogeneo": 27
+   },
+   "viajes": 30,
+   "kmPlan": 52652,
+   "km": 52652,
+   "costePlan": 63182,
+   "coste": 63182,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 91.1,
+   "co2": 45591,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 6,
+   "ms": 10,
+   "segundosOffline": null,
+   "vehiculoReferencia": "homogeneo"
+  },
+  "ahorros": {
+   "nombre": "Ahorros + mejora local",
+   "flota": 24,
+   "flotaTipos": {
+    "homogeneo": 24
+   },
+   "viajes": 30,
+   "kmPlan": 46974,
+   "km": 46974,
+   "costePlan": 56369,
+   "coste": 56369,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 91.1,
+   "co2": 42022,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 18,
+   "ms": 21,
+   "segundosOffline": null,
+   "vehiculoReferencia": "homogeneo"
+  },
+  "ia": {
+   "nombre": "IA propia (red neuronal)",
+   "flota": 25,
+   "flotaTipos": {
+    "homogeneo": 25
+   },
+   "viajes": 29,
+   "kmPlan": 47543,
+   "km": 47543,
+   "costePlan": 57052,
+   "coste": 57052,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 94.2,
+   "co2": 43317,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 2018,
+   "ms": 2025,
+   "segundosOffline": null,
+   "vehiculoReferencia": "homogeneo"
+  },
+  "ortools": {
+   "nombre": "Google OR-Tools",
+   "flota": 24,
+   "flotaTipos": {
+    "homogeneo": 24
+   },
+   "viajes": 30,
+   "kmPlan": 46377,
+   "km": 46377,
+   "costePlan": 55652,
+   "coste": 55652,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 91.1,
+   "co2": 41437,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 3,
+   "ms": 7,
+   "segundosOffline": 45,
+   "vehiculoReferencia": "homogeneo"
+  },
+  "ia+mejora": {
+   "nombre": "IA + mejora local (híbrido)",
+   "flota": 25,
+   "flotaTipos": {
+    "homogeneo": 25
+   },
+   "viajes": 29,
+   "kmPlan": 47059,
+   "km": 47059,
+   "costePlan": 56471,
+   "coste": 56471,
+   "aTiempoPlan": 133,
+   "aTiempo": 133,
+   "pedidos": 133,
+   "ocupacion": 94.2,
+   "co2": 42400,
+   "dias": 4,
+   "reparados": 0,
+   "msAlgoritmo": 897,
+   "ms": 899,
+   "segundosOffline": null,
+   "vehiculoReferencia": "homogeneo"
+  }
+ },
+ "robustez": {
+  "ahorros": {
+   "media": 0.6,
+   "max": 4,
+   "tiradas": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  "ia": {
+   "media": 0.7,
+   "max": 3,
+   "tiradas": [
+    0,
+    3,
+    0,
+    2,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  "ortools": {
+   "media": 0.8,
+   "max": 2,
+   "tiradas": [
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    2,
+    2,
+    1,
+    0
+   ]
+  },
+  "vecino": {
+   "media": 0,
+   "max": 0,
+   "tiradas": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "generalizacion": [
+  {
+   "nombre": "Enunciado, camión de 20.000 u",
+   "ahorros": {
+    "flota": 35,
+    "viajes": 45,
+    "kmPlan": 66608,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 16
+   },
+   "ia": {
+    "flota": 35,
+    "viajes": 45,
+    "kmPlan": 67890,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 2091
+   }
+  },
+  {
+   "nombre": "Enunciado, camión de 45.000 u",
+   "ahorros": {
+    "flota": 18,
+    "viajes": 20,
+    "kmPlan": 32907,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 8
+   },
+   "ia": {
+    "flota": 18,
+    "viajes": 20,
+    "kmPlan": 34114,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 1823
+   }
+  },
+  {
+   "nombre": "Realista, sin tráileres (solo rígidos)",
+   "ahorros": {
+    "flota": 49,
+    "viajes": 67,
+    "kmPlan": 96694,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 24
+   },
+   "ia": {
+    "flota": 48,
+    "viajes": 66,
+    "kmPlan": 96134,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 2120
+   }
+  },
+  {
+   "nombre": "Realista, la mitad de los pedidos",
+   "ahorros": {
+    "flota": 11,
+    "viajes": 12,
+    "kmPlan": 19639,
+    "aTiempoPlan": 67,
+    "pedidos": 67,
+    "ms": 13
+   },
+   "ia": {
+    "flota": 12,
+    "viajes": 12,
+    "kmPlan": 20729,
+    "aTiempoPlan": 67,
+    "pedidos": 67,
+    "ms": 1867
+   }
+  },
+  {
+   "nombre": "Enunciado, velocidad media 60 km/h",
+   "ahorros": {
+    "flota": 28,
+    "viajes": 30,
+    "kmPlan": 47011,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 11
+   },
+   "ia": {
+    "flota": 28,
+    "viajes": 30,
+    "kmPlan": 49156,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 1864
+   }
+  },
+  {
+   "nombre": "Realista, vida residual exigida 80 %",
+   "ahorros": {
+    "flota": 24,
+    "viajes": 24,
+    "kmPlan": 37801,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 44
+   },
+   "ia": {
+    "flota": 25,
+    "viajes": 25,
+    "kmPlan": 40446,
+    "aTiempoPlan": 133,
+    "pedidos": 133,
+    "ms": 3958
+   }
+  }
+ ]
+}

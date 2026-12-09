@@ -963,8 +963,10 @@ function pintarResumen() {
     <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>
     <div class="kpi"><div class="v">${esc(horas(perd))}</div><div class="k">perdidas en atascos, mal tiempo e incidencias</div></div>
     <div class="kpi"><div class="v">${nf1.format(k.co2 / 1000)} t</div><div class="k">de CO₂</div><div class="d" style="color:var(--muted)">${nf0.format(k.litros)} L de gasóleo</div></div>`;
-  const algs = ['ahorros', 'vecino', 'directo'];
-  if (algs.every(a => CMP[a]?.kpi)) {
+  const algs = ['ahorros', 'ia', 'ortools', 'vecino', 'directo'].filter(a => CMP[a] !== null && (!M.ALGORITMOS[a].necesita || DATA[M.ALGORITMOS[a].necesita]));
+  const listo = algs.every(a => CMP[a]);
+  if (listo) algs.splice(0, algs.length, ...algs.filter(a => CMP[a].kpi));
+  if (listo && algs.length) {
     const maxF = Math.max(...algs.map(a => CMP[a].kpi.flota)), maxK = Math.max(...algs.map(a => CMP[a].kpi.km));
     $('#mini').innerHTML = `<div class="small muted" style="margin-bottom:4px">Vehículos necesarios según el algoritmo</div>` + algs.map(a => `<div class="r ${a === P.algoritmo ? 'on' : ''}"><span>${M.ALGORITMOS[a].nombre}</span><span class="b" style="width:${(CMP[a].kpi.flota / maxF * 100).toFixed(0)}%"></span><span class="num">${CMP[a].kpi.flota}</span></div>`).join('');
     const best = algs.reduce((a, b) => CMP[a].kpi.coste <= CMP[b].kpi.coste ? a : b);
@@ -976,9 +978,9 @@ function pintarResumen() {
         <div class="bar" data-l="Km"><i style="width:${(q.km / maxK * 60).toFixed(1)}%"></i>${nf0.format(q.km)}</div>
         <div class="num" data-l="Coste">${eur.format(q.coste)}</div>
         <div class="num" data-l="En plazo">${q.aTiempo}/${q.pedidos}</div>
-        <div class="num" data-l="Cálculo">${nf0.format(Math.max(1, q.ms))} ms</div>
+        <div class="num" data-l="Cálculo" title="${a === 'ortools' ? 'OR-Tools se resuelve antes en Python (ia/resolver_ortools.py); aquí solo se comprueban sus rutas' : 'Tiempo de cálculo en este navegador'}">${a === 'ortools' && segORT(CMP[a]) != null ? `${nf0.format(segORT(CMP[a]))} s*` : `${nf0.format(Math.max(1, q.ms))} ms`}</div>
         <div data-l=""><button class="btn" type="button" data-alg="${a}" ${a === P.algoritmo ? 'disabled' : ''}>${a === P.algoritmo ? 'En el mapa' : 'Ver en el mapa'}</button></div></div>`; }).join('');
-    $('#cmp').querySelectorAll('button[data-alg]').forEach(b => b.onclick = () => { P.algoritmo = b.dataset.alg; sincronizarForm(); recalcular(); stage.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); });
+    $('#cmp').querySelectorAll('button[data-alg]').forEach(b => b.onclick = () => { cambiarAlgoritmo(b.dataset.alg); sincronizarForm(); stage.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); });
   } else {
     $('#mini').innerHTML = '<div class="small muted">Comparando con los otros algoritmos…</div>';
   }
@@ -1054,6 +1056,7 @@ function pintarNotas() {
   <p>Por eso el modelo por defecto supone fabricación sincronizada: la planta programa cada producto para que todo el pedido termine el mismo día, y la vida útil empieza a contar ahí. El producto más perecedero de cada pedido dura ${minc} días; exigimos que llegue con al menos un ${nf0.format(Q.vidaResidual * 100)} % de esa vida por delante (ajustable).</p></div>
   <div><h3>Cómo se calculan las rutas</h3>
   <p>Cada pedido va entero en un solo vehículo. El algoritmo de ahorros (Clarke-Wright) parte de un viaje por pedido y va uniendo los que más kilómetros ahorran al compartir vehículo, siempre que quepan y lleguen antes de su fecha límite. Después, 2-opt reordena las paradas de cada viaje y se prueban cambios de pedidos entre viajes.</p>
+  <p>La IA propia es una red neuronal de atención (como la de los Transformers) entrenada por refuerzo con miles de repartos inventados sobre destinos reales: nadie le enseña rutas buenas, aprende sola porque cada reparto que hace se puntúa con sus km. Aquí construye las rutas destino a destino y cada paso se comprueba con este mismo simulador. Google OR-Tools es el programa profesional de Google para rutas; se resuelve antes en Python con las mismas reglas y aquí se comprueban sus viajes${K.reparados ? ` (con estos ajustes ${K.reparados} ${K.reparados === 1 ? 'viaje se ha tenido que partir' : 'viajes se han tenido que partir'})` : ''}.</p>
   ${notaFlota}
   <p>Por último se reparten los viajes entre vehículos del mismo tipo: uno que vuelve a Mataró puede cargar y hacer otro viaje si los pedidos siguen llegando a tiempo. ${Q.muelles ? `Hay ${Q.muelles} muelles de carga: si se juntan muchas salidas, los vehículos hacen cola${K.esperaMuelles > 0.01 ? ` (esta vez, ${esc(horas(K.esperaMuelles))} de espera en total)` : ''}.` : ''}</p></div>
   <div><h3>Carretera, tráfico y tiempo</h3>
@@ -1232,7 +1235,7 @@ $('#ajustes').addEventListener('click', e => {
   const [k, i] = b.dataset.bot.split(':');
   AJUSTES.find(x => x.k === k).botones[+i][1]();
 });
-document.querySelectorAll('input[name=algoritmo]').forEach(r => r.addEventListener('change', () => { P.algoritmo = r.value; recalcular(); }));
+document.querySelectorAll('input[name=algoritmo]').forEach(r => r.addEventListener('change', () => cambiarAlgoritmo(r.value)));
 document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => { Object.assign(P, M.MODOS[r.value]); sincronizarForm(); recalcular(); }));
 $('#bReset').onclick = () => {
   P = Object.assign({}, M.PARAMS_DEFECTO, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v)) });
@@ -1370,6 +1373,12 @@ $('#fBuscar').addEventListener('submit', e => {
   seleccionar({ tipo: 'dest', id: ent.nodo.dest }, true);
 });
 
+/** Segundos que tardó OR-Tools (en Python, antes) en la solución que usa este plan. */
+function segORT(plan) {
+  const so = DATA.ortools?.soluciones?.[`${plan.P.flota === 'homogenea' ? 'enunciado' : 'realista'}:${plan.esc.vehRuta.id}`];
+  return so ? so.segundos : null;
+}
+
 /* ---------- Recalcular ---------- */
 let tCmp = null, genPlan = 0;
 function recalcular() {
@@ -1382,11 +1391,23 @@ function recalcular() {
   CMP = { [P.algoritmo]: plan };
   const gen = ++genPlan;
   clearTimeout(tCmp);
-  tCmp = setTimeout(() => {
-    if (gen !== genPlan) return;
-    for (const a of Object.keys(M.ALGORITMOS)) if (!CMP[a]) CMP[a] = M.planificar(datos, Object.assign({}, P, { algoritmo: a }));
-    if (gen === genPlan && PLAN) pintarResumen();
-  }, 60);
+  // Uno por uno, con una pausa entre medias, para que el mapa siga respondiendo mientras tanto
+  // (la IA tarda uno o dos segundos porque comprueba cada parada con el simulador completo)
+  const pendientes = Object.keys(M.ALGORITMOS).filter(a => !(a in CMP));
+  const siguiente = () => {
+    if (gen !== genPlan || !pendientes.length) return;
+    const a = pendientes.shift();
+    const r = M.planificar(datos, Object.assign({}, P, { algoritmo: a }));
+    CMP[a] = r.error ? null : r;
+    if (PLAN) pintarResumen();
+    tCmp = setTimeout(siguiente, 30);
+  };
+  tCmp = setTimeout(siguiente, 60);
+  mostrarPlan(plan);
+}
+
+/** Pone un plan ya calculado en el mapa, el Gantt y las tablas. */
+function mostrarPlan(plan) {
   const prop = PLAN ? simT / Math.max(1, PLAN.kpi.finH) : null;
   tip.style.display = 'none';
   PLAN = plan;
@@ -1397,6 +1418,22 @@ function recalcular() {
   if (sel?.tipo === 'dest' && !destIdx.has(sel.id)) sel = null;
   moverCamiones(); colorearPuntos(true);
   pintarResumen(); seleccionar(sel, false); dibujarGantt(); pintarPestana();
+}
+
+/**
+ * Cambiar de algoritmo: si la comparativa ya lo calculó con estos ajustes, se usa ese plan
+ * (es inmediato); si no, se calcula. La IA avisa antes, porque tarda un par de segundos.
+ */
+function cambiarAlgoritmo(a) {
+  P.algoritmo = a;
+  try { localStorage.setItem('iadelivery.params', JSON.stringify(P)); } catch (e) {}
+  if (CMP && CMP[a]) { mostrarPlan(CMP[a]); return; }
+  if (a === 'ia') {
+    $('#titulo').textContent = 'La IA está calculando las rutas…';
+    setTimeout(recalcular, 40);
+    return;
+  }
+  recalcular();
 }
 
 /* ---------- Reproducción ---------- */
@@ -1477,9 +1514,11 @@ function intentarArrancar() {
 async function iniciar() {
   try {
     const opc = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [d, g, dist, traz, meteo, precios] = await Promise.all([fetch('data/pedidos.json').then(r => r.json()), fetch('data/geo.json').then(r => r.json()), opc('data/distancias.json'), opc('data/trazados.json'), opc('data/meteo.json'), opc('data/precios.json')]);
+    const [d, g, dist, traz, meteo, precios, iaModelo, ortools] = await Promise.all([fetch('data/pedidos.json').then(r => r.json()), fetch('data/geo.json').then(r => r.json()), opc('data/distancias.json'), opc('data/trazados.json'), opc('data/meteo.json'), opc('data/precios.json'), opc('data/ia-modelo.json'), opc('data/ortools.json')]);
     if (dist) d.distancias = dist;
     if (meteo) d.meteo = meteo;
+    if (iaModelo) d.iaModelo = iaModelo;
+    if (ortools) d.ortools = ortools;
     if (precios) { d.precios = precios; if (!P.precioManual) P.precioGasoleo = Math.round(precios.nacional / 1.21 * 1000) / 1000; }
     CR.precargar(traz, true); CR.cargarLocal();
     DATA = d; GEO = g;

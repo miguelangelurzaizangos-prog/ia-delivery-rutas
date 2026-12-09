@@ -1,0 +1,29 @@
+<svg viewBox="0 0 860 580" width="860" height="580" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Curva de aprendizaje: km del plan de la IA en el modo del enunciado según los minutos de entrenamiento" font-family="Inter, Arial, sans-serif">
+<line x1="96" x2="660" y1="496.0" y2="496.0" stroke="#D6DDE4" stroke-width="1.5"/>
+<text x="82" y="504.0" font-size="26" text-anchor="end" fill="#4A5A6E">46k</text>
+<line x1="96" x2="660" y1="361.1" y2="361.1" stroke="#D6DDE4" stroke-width="1.5"/>
+<text x="82" y="369.1" font-size="26" text-anchor="end" fill="#4A5A6E">50k</text>
+<line x1="96" x2="660" y1="226.3" y2="226.3" stroke="#D6DDE4" stroke-width="1.5"/>
+<text x="82" y="234.3" font-size="26" text-anchor="end" fill="#4A5A6E">54k</text>
+<line x1="96" x2="660" y1="91.4" y2="91.4" stroke="#D6DDE4" stroke-width="1.5"/>
+<text x="82" y="99.4" font-size="26" text-anchor="end" fill="#4A5A6E">58k</text>
+<text x="96.0" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">0</text>
+<text x="194.9" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">10</text>
+<text x="293.9" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">20</text>
+<text x="392.8" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">30</text>
+<text x="491.8" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">40</text>
+<text x="590.7" y="530" font-size="26" text-anchor="middle" fill="#4A5A6E">50</text>
+<text x="378.0" y="574" font-size="26" text-anchor="middle" fill="#4A5A6E">minutos de entrenamiento</text>
+<text x="82" y="20" font-size="0" fill="none"></text>
+<line x1="96" x2="660" y1="463.2" y2="463.2" stroke="#132238" stroke-width="2" stroke-dasharray="8 8"/>
+<line x1="96" x2="660" y1="483.3" y2="483.3" stroke="#132238" stroke-width="2" stroke-dasharray="8 8"/>
+<text x="672" y="458.2" font-size="26" fill="#132238">Clarke-Wright</text>
+<text x="672" y="504.3" font-size="26" fill="#132238">OR-Tools</text>
+<path d="M118.8,80.4 L141.5,365.7 L159.3,334.7 L183.1,348.1 L205.8,365.4 L221.7,362.9 L238.5,378.7" fill="none" stroke="#2F6FB3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="238.5" cy="378.7" r="6" fill="#2F6FB3" stroke="#ffffff" stroke-width="2"/>
+<path d="M238.5,378.7 L262.2,393.2 L281.0,374.3 L296.9,417.3 L314.7,411.9 L330.5,418.9 L348.3,420.8 L365.1,405.1 L382.0,442.7 L397.8,411.1 L414.6,407.0 L431.4,428.9 L447.3,424.2 L462.1,414.6 L478.9,422.1 L498.7,448.5 L518.5,423.2 L533.3,421.3 L550.2,427.2 L566.0,436.8 L580.8,434.7 L595.7,423.5 L611.5,442.3 L627.3,424.7 L643.2,443.0 L660.0,439.9" fill="none" stroke="#F0A33A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="660.0" cy="439.9" r="6" fill="#F0A33A" stroke="#ffffff" stroke-width="2"/>
+<text x="178.6" y="46.0" font-size="26" font-weight="600" text-anchor="middle" fill="#132238">General</text>
+<text x="449.2" y="334.3" font-size="26" font-weight="600" text-anchor="middle" fill="#132238">Especialización</text>
+<line x1="96" x2="96" y1="24" y2="496" stroke="#4A5A6E" stroke-width="1.5"/>
+</svg>

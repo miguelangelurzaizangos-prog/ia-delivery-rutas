@@ -355,8 +355,10 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
       <div class="muted small" id="modoTxt" style="margin-top:6px"></div>
       <div class="seg s3" role="radiogroup" aria-label="Algoritmo" style="margin-top:10px">
         <label><input type="radio" name="algoritmo" value="ahorros">Ahorros + mejora</label>
-        <label><input type="radio" name="algoritmo" value="vecino">Vecino más cercano</label>
-        <label><input type="radio" name="algoritmo" value="directo">Un vehículo por pedido</label>
+        <label><input type="radio" name="algoritmo" value="ia">IA propia (red neuronal)</label>
+        <label><input type="radio" name="algoritmo" value="ortools">Google OR-Tools</label>
+        <label style="border-top:1px solid var(--line);border-left:0"><input type="radio" name="algoritmo" value="vecino">Vecino más cercano</label>
+        <label style="border-top:1px solid var(--line)"><input type="radio" name="algoritmo" value="directo">Un vehículo por pedido</label>
       </div>
       <div id="ajustes"></div>
       <div class="acts"><button class="btn" type="button" id="bReset">Restablecer valores</button></div>
@@ -464,6 +466,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
 <script src="config.js"></script>
 <script src="vendor/mapbox-gl.js"></script>
 <script src="vendor/deck.min.js"></script>
+<script src="ia-rutas.js"></script>
 <script src="motor-rutas.js"></script>
 <script src="carreteras.js"></script>
 <script src="app.js"></script>
