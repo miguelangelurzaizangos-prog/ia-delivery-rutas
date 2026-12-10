@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rutas IA Delivery · Mapa</title>
+<title>FreshRoute · Rutas IA Delivery</title>
+<link rel="icon" href="img/freshroute.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -61,7 +62,14 @@ button{cursor:pointer}
 .top .in{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;justify-content:space-between}
 .top .lead{max-width:900px}
 .top p{margin:4px 0 0;color:var(--muted);font-size:16px}
-.brand{font-weight:600;color:var(--sign);font-size:14px;margin-bottom:2px}
+.brand{font-weight:600;color:var(--sign);font-size:14px;margin-bottom:2px;display:flex;align-items:center;gap:7px}
+.brand img{border-radius:5px;display:block}
+.brand b{color:var(--ink);font-weight:700;letter-spacing:.01em}
+.lado{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.idioma{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.idioma button{all:unset;cursor:pointer;font-size:12px;font-weight:700;padding:3px 10px;color:var(--muted)}
+.idioma button[aria-pressed="true"]{background:var(--sign);color:#fff}
+.idioma button:focus-visible{outline:2px solid var(--sign);outline-offset:-2px}
 .top .meta{font-size:14px;color:var(--muted);text-align:right;line-height:1.45}
 .top .meta b{color:var(--ink);font-weight:600}
 #err{display:none;margin:10px max(2vw,16px) 0;padding:10px 14px;border-radius:8px;background:light-dark(#fde8e8,#3a1717);color:var(--crit-ink);font-weight:500}
@@ -253,6 +261,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
 
 @media (max-width:1100px){.detail{width:330px}.dock{width:320px}}
 @media (max-width:860px){
+  .lado{align-items:flex-start}
   .top .meta{text-align:left}
   .stage{height:auto;max-height:none;overflow:visible;display:flex;flex-direction:column;background:var(--bg)}
   .mapa{position:relative;height:64vh;min-height:380px;order:1;background:var(--sea2)}
@@ -288,11 +297,11 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
 <header class="top">
   <div class="in">
     <div class="lead">
-      <div class="brand">IA Delivery SL, simulador de rutas de reparto</div>
+      <div class="brand"><img src="img/freshroute.svg" alt="" width="20" height="20"><b>FreshRoute</b><span>·</span><span>simulador de rutas de reparto de IA Delivery SL</span></div>
       <h1 id="titulo">Calculando la flota mínima…</h1>
       <p id="subtitulo">Leyendo pedidos y destinos de la base de datos.</p>
     </div>
-    <div class="meta" id="meta"></div>
+    <div class="lado"><div class="idioma" id="idioma" role="group" aria-label="Idioma"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div><div class="meta" id="meta"></div></div>
   </div>
 </header>
 <div id="err" role="alert"></div>
