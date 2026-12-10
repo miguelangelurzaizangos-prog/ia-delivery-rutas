@@ -85,6 +85,16 @@ comprobar(M.planificar(data, { vidaResidual: 0.5 }), 'vida útil al entregar 50 
 comprobar(M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'sin tráileres');
 console.log('Error esperado:', M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id === 'furgoneta' })) }).error);
 
+// Los litros de cada familia de producto (Supabase) suman el volumen del pedido
+if (data.familias) {
+  for (const p of data.pedidos) {
+    const litros = p.fam.reduce((s, u, i) => s + u * data.familias[i].l, 0);
+    assert(Math.abs(litros / 1000 - p.m3) < 0.002, `volumen del pedido ${p.id}`);
+    assert.strictEqual(p.fam.reduce((s, u) => s + u, 0), p.u, `unidades del pedido ${p.id}`);
+  }
+  console.log(`Litros por familia = volumen de los ${data.pedidos.length} pedidos: OK`);
+}
+
 // Misma semilla → mismas incidencias; otra semilla → otras
 const a = M.planificar(data, { incidencias: 'muchas', semilla: 3 }), b = M.planificar(data, { incidencias: 'muchas', semilla: 3 }), c = M.planificar(data, { incidencias: 'muchas', semilla: 4 });
 assert.deepStrictEqual(a.incidencias.map(i => [i.tipo, i.lat]), b.incidencias.map(i => [i.tipo, i.lat]), 'incidencias repetibles');

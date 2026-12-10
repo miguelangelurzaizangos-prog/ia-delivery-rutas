@@ -142,11 +142,11 @@ for (const b of document.querySelectorAll('#idioma button')) {
   b.onclick = () => { if (b.dataset.lang === LANG) return; try { localStorage.setItem('iadelivery.lang', b.dataset.lang); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString(); };
 }
 
-const nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
+const nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0, useGrouping: 'always' });
 const nf1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const nf3 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 3, minimumFractionDigits: 3 });
-const eur = new Intl.NumberFormat(LOC, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eur = new Intl.NumberFormat(LOC, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' });
 const fDia = new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
 const fHora = new Intl.DateTimeFormat(LOC, { hour: '2-digit', minute: '2-digit' });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1732,6 +1732,8 @@ new MutationObserver(() => dibujarGantt()).observe(document.documentElement, { a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => dibujarGantt());
 addEventListener('resize', () => { if (map) map.easeTo({ padding: relleno(), duration: 0 }); });
 window.IAD = { mapa: () => map, exportarTrazados: () => CR.exportar(), proyectar: ll => (map ? map.project(ll) : null), puntoViaje: (num, k, f) => { const g = viajesGeo.find(g => g.v.num === num), pi = g?.piernas[k]; return pi ? CR.puntoEn(pi.pts, pi.cum, f).p : null; }, irA: h => { simT = clamp(h, 0, PLAN.kpi.finH); playing = false; botonPlay(); }, estado: () => ({ simT, viajes: viajesGeo.length, reales: viajesGeo.filter(g => g.real).length, luz: luzActual }),
+  // Para capturas sin salida a internet: trata el último precio guardado como si acabara de llegar de la API
+  precioGuardadoComoVivo: () => { DATOS_VIVOS.precios = DATA.precios; sincronizarForm(); },
   depurar: () => { const o = camVis.find(o => sel && o.c.id === sel.id) || camVis[0]; const vp = overlay?._deck?.getViewports?.()[0]; return { pos: o.pos, mapbox: map.project(o.pos), deck: vp ? vp.project(o.pos) : null, padding: map.getPadding(), deckVS: overlay?._deck?.props?.viewState || null }; } };
 iniciar();
 }
