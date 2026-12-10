@@ -23,7 +23,7 @@ def tabla(modo):
 
 
 if __name__ == '__main__':
-    for modo in ('realista', 'enunciado'):
+    for modo in ('realista',):
         print(f'\n**Modo {modo}**\n')
         print(tabla(modo))
     if 'robustez' in R:

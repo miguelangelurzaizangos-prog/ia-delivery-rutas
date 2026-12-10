@@ -5,8 +5,9 @@ data.distancias = require('../web/data/distancias.json');
 const assert = require('assert');
 const fila = (nombre, p) => { const k = p.kpi; console.log(nombre.padEnd(34), String(k.flota).padStart(3), 'camiones', String(k.viajes).padStart(4), 'viajes', Math.round(k.km).toLocaleString('es-ES').padStart(8), 'km', Math.round(k.coste).toLocaleString('es-ES').padStart(8), '€', `${k.aTiempo}/${k.pedidos}`, 'en plazo', 'fuente=' + k.fuente, Math.round(k.ms) + 'ms'); };
 for (const alg of ['ahorros', 'directo']) {
-  const r = M.planificar(data, { algoritmo: alg, distancias: 'recta' });
-  const c = M.planificar(data, { algoritmo: alg, distancias: 'carretera' });
+  // Sin la tabla de OpenRouteService, el motor usa línea recta × 1,25 (lo que haría con un destino nuevo)
+  const r = M.planificar(Object.assign({}, data, { distancias: null }), { algoritmo: alg });
+  const c = M.planificar(data, { algoritmo: alg });
   fila(alg + ' (línea recta × 1,25)', r);
   fila(alg + ' (carretera real)', c);
   // invariantes
@@ -14,8 +15,7 @@ for (const alg of ['ahorros', 'directo']) {
   assert.deepStrictEqual(vistos, c.esc.nodos.map(n => n.i));
   for (const v of c.viajes) {
     const q = v.sim.carga;
-    if (c.P.flota === 'tipos') assert(q.pales <= v.veh.pales && q.kg <= v.veh.kg + 1e-6 && q.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
-    else assert(q.u <= c.P.capacidad, 'capacidad en unidades');
+    assert(q.pales <= v.veh.pales && q.kg <= v.veh.kg + 1e-6 && q.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
   }
   assert.strictEqual(c.esc.estimadas, 0, 'todas las distancias deben ser reales');
 }

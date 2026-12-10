@@ -1,4 +1,4 @@
-// Pruebas del motor de rutas (versión 4).
+// Pruebas del motor de rutas (versión 5: solo el modo realista).
 // Uso: node pruebas/probar-motor.js [ruta/a/BDIADelivery_MySQL.sql]
 // Comprueba en cada escenario que:
 //   - cada pedido va una sola vez y en un solo vehículo
@@ -35,8 +35,7 @@ function comprobar(plan, nombre) {
   let ext = 0;
   for (const v of plan.viajes) {
     const c = v.sim.carga;
-    if (P.flota === 'tipos') assert(c.pales <= v.veh.pales && c.kg <= v.veh.kg + 1e-6 && c.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
-    else assert(c.u <= P.capacidad, 'capacidad en unidades');
+    assert(c.pales <= v.veh.pales && c.kg <= v.veh.kg + 1e-6 && c.m3 <= v.veh.m3 + 1e-6, 'capacidad del vehículo');
     // Normativa de conducción
     let seguida = 0, dia = 0, jIni = v.sim.inicioH, largos = 0;
     v.sim.tramos.forEach((tr, i) => {
@@ -44,11 +43,11 @@ function comprobar(plan, nombre) {
       if (['conduce', 'atasco', 'desvio'].includes(tr.tipo)) {
         seguida += h; dia += h;
         assert(seguida <= P.maxSeguida + 1e-6, `más de 4,5 h seguidas (viaje ${v.num})`);
-        assert(dia <= (P.normativa === 'completa' ? 10 : P.maxDia) + 1e-6, `demasiadas horas al día (viaje ${v.num})`);
+        assert(dia <= 10 + 1e-6, `demasiadas horas al día (viaje ${v.num})`);
       } else if (tr.tipo === 'pausa') {
         assert(h >= P.pausa - 1e-9, 'pausa corta'); seguida = 0;
       } else if (tr.tipo === 'descanso' || (tr.tipo === 'espera' && tr.descanso)) {
-        if (P.normativa === 'completa') assert(tr.t0 - jIni <= 15 + 1e-6, `jornada de más de 15 h (viaje ${v.num})`);
+        assert(tr.t0 - jIni <= 15 + 1e-6, `jornada de más de 15 h (viaje ${v.num})`);
         assert(h >= 9 - 1e-6 || tr.tipo === 'espera', 'descanso de menos de 9 h');
         if (dia > 9 + 1e-6) largos++;
         seguida = 0; dia = 0; jIni = tr.t1;
@@ -70,25 +69,20 @@ function comprobar(plan, nombre) {
     'días 10 h', ext, 'ms', k.ms.toFixed(0));
 }
 
-const R = {}, E = M.MODOS.enunciado;
 const ALGS = ['ahorros', 'directo'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
-for (const alg of ALGS) comprobar(M.planificar(data, { algoritmo: alg }), 'realista ' + alg);
-for (const alg of ALGS) comprobar(M.planificar(data, Object.assign({ algoritmo: alg }, E)), 'enunciado ' + alg);
+for (const alg of ALGS) comprobar(M.planificar(data, { algoritmo: alg }), alg);
 if (data.iaModelo) {
   comprobar(M.planificar(data, { algoritmo: 'ia', incidencias: 'muchas' }), 'IA, muchas incidencias');
-  comprobar(M.planificar(data, Object.assign({ algoritmo: 'ia' }, E, { capacidad: 20000 })), 'IA, enunciado 20.000 u');
   comprobar(M.planificar(data, { algoritmo: 'ia', vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'IA, sin tráileres');
 }
-if (data.ortools) comprobar(M.planificar(data, Object.assign({ algoritmo: 'ortools' }, E, { capacidad: 20000 })), 'OR-Tools, 20.000 u (reparado)');
+if (data.ortools) comprobar(M.planificar(data, { algoritmo: 'ortools', vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'OR-Tools, sin tráileres');
 comprobar(M.planificar(data, { incidencias: 'muchas' }), 'muchas incidencias');
 comprobar(M.planificar(data, { incidencias: 'muchas', semilla: 7 }), 'muchas incidencias, semilla 7');
 comprobar(M.planificar(data, { trafico: 'intenso', meteo: 'no' }), 'tráfico intenso, sin tiempo');
-comprobar(M.planificar(data, { normativa: 'basica' }), 'normativa básica');
-comprobar(M.planificar(data, { horarios: 'abiertos', muelles: 0 }), 'clientes 24 h, sin muelles');
+comprobar(M.planificar(data, { muelles: 0 }), 'sin límite de muelles');
 comprobar(M.planificar(data, { muelles: 2 }), 'solo 2 muelles');
-comprobar(M.planificar(data, { costes: 'km' }), 'coste por km');
+comprobar(M.planificar(data, { vidaResidual: 0.5 }), 'vida útil al entregar 50 %');
 comprobar(M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) }), 'sin tráileres');
-comprobar(M.planificar(data, Object.assign({}, E, { modeloCaducidad: 'literal' })), 'enunciado, caducidad literal');
 console.log('Error esperado:', M.planificar(data, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id === 'furgoneta' })) }).error);
 
 // Misma semilla → mismas incidencias; otra semilla → otras

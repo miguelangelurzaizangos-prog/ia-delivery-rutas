@@ -101,6 +101,14 @@ def familia(nombre: str) -> str | None:
     return None
 
 
+def por_familia(pr: list[tuple[dict, int]], idx: dict[str, int]) -> list[int]:
+    """Unidades del pedido de cada familia de producto, en el orden de "familias"."""
+    u = [0] * len(idx)
+    for p, q in pr:
+        u[idx[familia(p["n"]) or p["n"].rsplit(" ", 1)[0]]] += q
+    return u
+
+
 def main() -> None:
     cargar_env()
     salida = sys.argv[1] if len(sys.argv) > 1 else "web/data/pedidos.json"
@@ -144,6 +152,15 @@ def main() -> None:
     for r in T["lineas_pedido"]:
         lineas[r["id_pedido"]].append((r["id_producto"], int(r["cantidad"])))
 
+    # Familias de producto (Leche Entera, Yogur Natural…): litros y kg por unidad, para enseñar
+    # en cada pedido qué lleva y cuánto ocupa. En la BD todos los productos de una familia
+    # tienen el mismo volumen.
+    nombres_fam = sorted({familia(p["n"]) or p["n"].rsplit(" ", 1)[0] for p in productos.values()})
+    idx_fam = {f: i for i, f in enumerate(nombres_fam)}
+    vol_fam: dict[str, float] = {}
+    for p in productos.values():
+        vol_fam.setdefault(familia(p["n"]) or p["n"].rsplit(" ", 1)[0], p["l"])
+
     pedidos = []
     for r in sorted(T["pedidos"], key=lambda r: r["id_pedido"]):
         ls = lineas.get(r["id_pedido"], [])
@@ -162,6 +179,7 @@ def main() -> None:
             "minc": min(p["c"] for p, _ in pr),           # vida útil del producto más perecedero
             "m3": round(sum(p["l"] * q for p, q in pr) / 1000, 3),   # volumen del pedido (m³)
             "kg": round(sum(p["kg"] * q for p, q in pr), 1),        # peso estimado del pedido (kg)
+            "fam": por_familia(pr, idx_fam),                         # unidades de cada familia
         })
 
     usados = sorted({p["dest"] for p in pedidos})
@@ -172,6 +190,7 @@ def main() -> None:
         "destinos": {d: destinos[d] for d in usados},
         "todosDestinos": [[d, v["lat"], v["lon"]] for d, v in destinos.items()],
         "clientes": {c: clientes.get(c, f"Cliente {c}") for c in sorted({p["cli"] for p in pedidos})},
+        "familias": [{"n": f, "l": vol_fam[f], "kg": round(PESO_KG.get(f, 0.6) * EMBALAJE, 3)} for f in nombres_fam],
         "productosCriticos": {p: {k: productos[p][k] for k in ("n", "p", "f", "c")} for p in sorted({p["crit"] for p in pedidos})},
         "stats": {
             "nProductos": len(productos), "nDestinos": len(destinos), "nClientes": len(clientes),

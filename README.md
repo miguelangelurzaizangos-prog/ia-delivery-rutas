@@ -26,9 +26,10 @@ la imagen de satélite, el trazado de las carreteras y el precio del gasóleo de
 
 | Pieza | Cómo |
 |---|---|
-| Pedidos | Base de datos del grupo en Supabase, con el volumen de cada producto (`productos.volumen_litros`). Un pedido va entero en un solo vehículo, como dice el enunciado. |
-| Vehículos | Furgoneta (4 palés, 1 t), camión rígido (18 palés, 9,35 t) y tráiler frigorífico (33 palés, 25 t), con consumo, equipo de frío y coste por día. Editables. |
-| Carreteras | Km y tiempo real del camión en cada tramo (OpenRouteService, perfil camión); nunca más de 90 km/h de media (límite de la DGT). |
+| Pedidos | Base de datos del grupo en Supabase. La ficha de cada pedido enseña sus productos con los litros por unidad (`productos.volumen_litros`). Un pedido va entero en un solo vehículo, como dice el enunciado. |
+| Carga | En palés europeos: 1,4 m³ de producto por palé (1,2 × 0,8 m, 1,8 m de alto con la base, al 90 %). Cuentan los palés, el volumen y el peso máximo de cada vehículo. |
+| Vehículos | Furgoneta (4 palés, 12 m³, 1 t), camión rígido (18 palés, 40 m³, 9,35 t) y tráiler frigorífico (33 palés, 85 m³, 25 t), con consumo, equipo de frío y coste por día. Valores fijos; en Ajustes solo se elige qué tipos se usan. |
+| Carreteras | Km y tiempo real del camión en cada tramo (OpenRouteService, perfil camión): cada tramo va a la velocidad que permite esa vía, nunca a más de 90 km/h (límite de la DGT). No se puede cambiar. |
 | Tráfico | Hora punta en 22 áreas metropolitanas según la hora y el día (laborable, viernes, sábado, domingo o festivo). Calibrado con el TomTom Traffic Index 2025. |
 | Tiempo | Previsión real hora a hora en cada provincia (Open-Meteo): lluvia, nieve, niebla y rachas de viento frenan a los camiones. |
 | Conductores | Reglamento CE 561/2006 completo: 45 min de pausa cada 4,5 h; 9 h al día (10 h dos veces por semana); descanso de 11 h (9 h tres veces); jornada de 13 o 15 h; 56 h a la semana. |
@@ -36,10 +37,11 @@ la imagen de satélite, el trazado de las carreteras y el precio del gasóleo de
 | Almacén | Muelles de carga en Mataró: si se juntan muchas salidas, los vehículos hacen cola. |
 | Clientes | Horario de recepción de cada centro (24 h, de lunes a sábado o solo por la mañana). |
 | Incidencias | Accidentes, retenciones, obras y cortes de carretera que el plan no conocía; también se puede cortar una carretera pinchando en el mapa. Se compara el plan con lo que pasa de verdad. |
-| Costes | Gasóleo según la carga (precio del día del Ministerio, sin IVA), equipo de frío, conductor, dietas, mantenimiento, peajes y vehículos. CO₂ a 2,68 kg por litro. |
+| Costes | Gasóleo según la carga (precio del día de la API del Ministerio, sin IVA; se actualiza solo cada 30 min), equipo de frío, conductor y dietas del convenio de transporte de mercancías de Barcelona 2026 (21,97 €/h con la Seguridad Social y 59,02 € por noche fuera), mantenimiento y vehículos. Sin peajes. CO₂ a 2,68 kg por litro. Todo fijo. |
 
-En **Ajustes** hay un botón **"Como el enunciado"** que vuelve a las suposiciones del enunciado:
-flota homogénea en unidades, velocidad media fija, sin tráfico ni incidencias y coste por km constante.
+Solo hay un modo, el realista. En **Ajustes** se puede cambiar el algoritmo, qué tipos de vehículo
+se usan, el tráfico, el tiempo, las incidencias, los muelles de carga y la vida útil que debe
+quedar al entregar; el resto (velocidad, carga por palé, gasóleo, sueldos) son valores fijos.
 
 ## Estructura
 
@@ -138,32 +140,22 @@ node ia/comparar.js
 
 `--hilos 1` importa: con dos hilos en un ordenador ocupado, PyTorch va decenas de veces más lento.
 
-### Resultados (9 de diciembre de 2026)
+### Resultados (10 de diciembre de 2026)
 
 La red tiene 694.528 parámetros (3 capas de atención × 8 cabezas, vectores de 128). Entrenó
 57 minutos en un núcleo de CPU: 16.000 días de reparto simulados, primero generales (1.500
 destinos reales) y después especializándose en variaciones de los 133 pedidos reales. Cifras del
 plan, antes de las incidencias (`node ia/comparar.js`):
 
-**Modo realista**
+**Plan con las 133 entregas**
 
 | Método | Vehículos | Viajes | Km (plan) | vs Clarke-Wright | Coste (plan) | A tiempo | Cálculo |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Ahorros + mejora local | 22 | 23 | 37.394 | +0.0 % | 50.236 € | 133/133 | 0.1 s |
-| Google OR-Tools | 23 | 23 | 37.749 | +0.9 % | 51.377 € | 133/133 | 360 s (Python) |
-| IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.609 € | 133/133 | 4.6 s |
-| IA + mejora local (híbrido) | 23 | 23 | 38.079 | +1.8 % | 51.675 € | 133/133 | 2.2 s |
-| Un vehículo por pedido | 85 | 133 | 184.937 | +394.6 % | 176.610 € | 129/133 | 0.1 s |
-
-**Modo enunciado**
-
-| Método | Vehículos | Viajes | Km (plan) | vs Clarke-Wright | Coste (plan) | A tiempo | Cálculo |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Ahorros + mejora local | 24 | 30 | 46.974 | +0.0 % | 56.369 € | 133/133 | 0.0 s |
-| Google OR-Tools | 24 | 30 | 46.377 | -1.3 % | 55.652 € | 133/133 | 45 s (Python) |
-| IA propia (red neuronal) | 25 | 29 | 47.543 | +1.2 % | 57.052 € | 133/133 | 2.0 s |
-| IA + mejora local (híbrido) | 25 | 29 | 47.059 | +0.2 % | 56.471 € | 133/133 | 1.0 s |
-| Un vehículo por pedido | 90 | 133 | 184.937 | +293.7 % | 221.925 € | 133/133 | 0.1 s |
+| Ahorros + mejora local | 22 | 23 | 37.394 | +0.0 % | 50.402 € | 133/133 | 0.1 s |
+| Google OR-Tools | 23 | 23 | 37.749 | +0.9 % | 51.542 € | 133/133 | 360 s (Python) |
+| IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.787 € | 133/133 | 4.1 s |
+| IA + mejora local (híbrido) | 23 | 23 | 38.079 | +1.8 % | 51.852 € | 133/133 | 2.1 s |
+| Un vehículo por pedido | 85 | 133 | 184.937 | +394.6 % | 177.308 € | 129/133 | 0.1 s |
 
 **Incertidumbre** (10 tiradas de incidencias "muchas"): pedidos tarde de media
 
@@ -175,12 +167,10 @@ plan, antes de las incidencias (`node ia/comparar.js`):
 
 | Escenario | Clarke-Wright | IA propia | Diferencia |
 |---|---:|---:|---:|
-| Enunciado, camión de 20.000 u | 35 veh · 66.608 km | 35 veh · 67.890 km | +1.9 % |
-| Enunciado, camión de 45.000 u | 18 veh · 32.907 km | 18 veh · 34.114 km | +3.7 % |
 | Realista, sin tráileres (solo rígidos) | 49 veh · 96.694 km | 48 veh · 96.134 km | -0.6 % |
 | Realista, la mitad de los pedidos | 11 veh · 19.639 km | 12 veh · 20.729 km | +5.6 % |
-| Enunciado, velocidad media 60 km/h | 28 veh · 47.011 km | 28 veh · 49.156 km | +4.6 % |
 | Realista, vida residual exigida 80 % | 24 veh · 37.801 km | 25 veh · 40.446 km | +7.0 % |
+| Realista, solo 2 muelles de carga | 22 veh · 37.394 km | 23 veh · 39.059 km | +4.5 % |
 
 ![Curva de aprendizaje](ia/graficos/curva_aprendizaje_es.png)
 
@@ -194,5 +184,6 @@ se "ejecuta" el plan con las incidencias imprevistas.
 
 - Peso de los productos: la base de datos no lo trae; se estima por familia (por ejemplo, brik de 1 L ≈ 1,04 kg).
 - Horarios de recepción: la base de datos no los trae; se asigna uno a cada centro, siempre el mismo.
-- Caducidad: por defecto "fabricación sincronizada"; la fórmula literal del enunciado se puede activar en Ajustes.
+- Caducidad: "fabricación sincronizada" (todo el pedido termina el mismo día y la vida útil cuenta desde ahí); con la fórmula literal del enunciado todos los pedidos llegarían caducados.
+- Coste: depende del precio del gasóleo del día, así que cambia un poco de un día a otro. Las cifras de este README son con el precio guardado del 3 de diciembre de 2026 (1,429 €/L sin IVA).
 - El dibujo de cada viaje usa el trazado de Mapbox (perfil coche); los km y tiempos del cálculo son los de OpenRouteService (perfil camión).

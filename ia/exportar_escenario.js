@@ -18,8 +18,9 @@ function cargarDatos() {
   return d;
 }
 
+/** Parámetros del plan (solo hay un modo, el realista) con el precio del gasóleo guardado. */
 function paramsModo(modo, data) {
-  const P = Object.assign({}, M.PARAMS_DEFECTO, M.MODOS[modo]);
+  const P = Object.assign({}, M.PARAMS_DEFECTO);
   P.precioGasoleo = Math.round(data.precios.nacional / 1.21 * 1000) / 1000;
   return P;
 }
@@ -38,11 +39,10 @@ function exportar(modo) {
       rutas: r.viajes.map(v => v.ruta.map(i => esc.nodos[i].id)) };
   }
   const out = {
-    modo, P: { flota: P.flota, capacidad: P.capacidad, velocidad: P.velocidad, tiempos: P.tiempos, normativa: P.normativa,
-      maxSeguida: P.maxSeguida, pausa: P.pausa, maxDia: P.maxDia, descansoDiario: P.descansoDiario,
-      descarga: P.descarga, descargaFija: P.descargaFija, minPale: P.minPale, costeKm: P.costeKm },
+    modo, P: { flota: 'tipos', normativa: 'completa', maxSeguida: P.maxSeguida, pausa: P.pausa,
+      descargaFija: P.descargaFija, minPale: P.minPale },
     origen: esc.origen,
-    vehiculos: P.flota === 'tipos' ? M.VEHICULOS.map(v => ({ id: v.id, pales: v.pales, kg: v.kg, m3: v.m3 })) : [{ id: 'homogeneo', u: P.capacidad }],
+    vehiculos: M.VEHICULOS.map(v => ({ id: v.id, pales: v.pales, kg: v.kg, m3: v.m3 })),
     nodos: esc.nodos.map(nd => ({ i: nd.i, id: nd.id, dest: nd.dest, ciudad: nd.ciudad, lat: nd.lat, lon: nd.lon,
       u: nd.u, pales: nd.pales, kg: nd.kg, m3: nd.m3, readyH: nd.readyH, limiteH: nd.limiteH })),
     km: Array.from({ length: n }, (_, a) => fila(esc.dist, a)),
@@ -55,7 +55,7 @@ function exportar(modo) {
 }
 
 if (require.main === module) {
-  for (const modo of ['realista', 'enunciado']) {
+  for (const modo of ['realista']) {
     const o = exportar(modo);
     console.log(modo, o.nodos.length, 'pedidos');
     for (const [alg, r] of Object.entries(o.plan))

@@ -4,8 +4,8 @@
    Resuelve un problema de rutas de vehículos (VRP) y lo simula hora a hora:
      - un pedido siempre en un único vehículo (como dice el enunciado)
      - fecha límite de entrega por pedido (caducidad del producto más perecedero)
-     - flota por tipos (furgoneta, camión rígido y tráiler frigorífico) con palés,
-       peso y volumen, o flota homogénea en unidades (modo "como el enunciado")
+     - flota por tipos (furgoneta, camión rígido y tráiler frigorífico): la carga va en
+       palés y cuenta el volumen de cada producto (Supabase) y el peso máximo de cada vehículo
      - normativa europea de conducción (Reglamento CE 561/2006): pausa de 45 min
        cada 4,5 h, 9 h al día (10 h dos veces por semana), descanso de 11 h
        (9 h tres veces), jornada máxima de 13 o 15 h y 56 h a la semana
@@ -35,7 +35,8 @@
 
   /**
    * Vehículos frigoríficos. Datos de catálogos y alquiladoras (Petit Forestier, Schmitz Cargobull,
-   * DSV) y del Observatorio de costes del transporte. Todo se puede cambiar en Ajustes.
+   * DSV) y del Observatorio de costes del transporte. Son valores fijos: en Ajustes solo se
+   * elige qué tipos de vehículo se usan.
    *   pales/kg/m3 ...... capacidad útil (palé europeo 1,2 × 0,8 m)
    *   consumo .......... L/100 km en vacío; consumoT: L/100 km más por cada tonelada de carga
    *   frio ............. L/h del equipo de frío mientras lleva mercancía
@@ -52,31 +53,31 @@
       pales: 33, kg: 25000, m3: 85, consumo: 25, consumoT: 0.45, frio: 2.5, deposito: 900, mantKm: 0.12, fijoDia: 160, usar: true }
   ];
 
-  /** Parámetros por defecto (modo realista). Todos se pueden cambiar desde la interfaz. */
+  /**
+   * Parámetros del plan. Solo hay un modo, el realista. En el panel se pueden cambiar el
+   * algoritmo, los tipos de vehículo que se usan, el tráfico, el tiempo, las incidencias, los
+   * muelles y la vida útil que debe quedar; el resto son valores fijos de la realidad.
+   */
   const PARAMS_DEFECTO = {
     algoritmo: 'ahorros',
     // Flota
-    flota: 'tipos',            // 'tipos' (palés, kg y m³ por vehículo) | 'homogenea' (enunciado: unidades)
-    capacidad: 30000,          // unidades por camión (flota homogénea)
     vehiculos: VEHICULOS,
-    m3Pale: 1.4,               // m³ de mercancía que caben en un palé europeo (1,2 × 0,8 × 1,8 m al 90 %)
-    // Tiempos de viaje
-    tiempos: 'carretera',      // 'carretera' (tiempo real del camión en cada tramo) | 'media' (km ÷ velocidad media)
-    velocidad: 75,             // km/h de media (modo 'media')
-    velMax: 90,                // km/h: límite de la DGT para camiones en autovía. Ningún tramo va más rápido de media.
+    // Palé europeo de 1,2 × 0,8 m: 1,8 m de alto con la base de 0,14 m deja 1,66 m de mercancía
+    // (1,59 m³); cargado al 90 % por los huecos entre cajas, caben 1,4 m³ de producto.
+    m3Pale: 1.4,
+    // Tiempos de viaje: el tiempo real del camión en cada tramo (OpenRouteService), que ya
+    // tiene en cuenta si es autovía, nacional o travesía, sin pasar nunca del límite de la DGT.
+    velMax: 90,                // km/h: límite de la DGT para camiones en autovía
     trafico: 'normal',         // hora punta en áreas metropolitanas: 'no' | 'normal' | 'intenso'
     meteo: 'prevision',        // 'prevision' (si hay datos de tiempo) | 'no'
     incidencias: 'pocas',      // incidencias imprevistas en la ejecución: 'no' | 'pocas' | 'muchas'
     semilla: 1,                // cambia la tirada de incidencias
     // Conductores
-    normativa: 'completa',     // 'completa' (CE 561/2006 entera) | 'basica' (4,5 h + 45 min, 9 h + 11 h)
+    // Reglamento CE 561/2006 completo: 4,5 h + 45 min de pausa, 9 h al día (10 h dos veces por
+    // semana), descanso de 11 h (9 h tres veces), jornada de 13 o 15 h y 56 h a la semana
     maxSeguida: 4.5,           // horas de conducción antes de una pausa
     pausa: 0.75,               // horas de pausa
-    maxDia: 9,                 // horas de conducción al día (normativa básica)
-    descansoDiario: 11,        // horas de descanso diario
     // Operación
-    descarga: 0.75,            // h de descarga por parada (flota homogénea)
-    carga: 1.5,                // h de carga en Mataró (flota homogénea)
     descargaFija: 0.33,        // h fijas por parada: atraque, papeles y control de temperatura
     minPale: 3,                // min por palé al descargar con transpaleta
     cargaFija: 0.33,           // h fijas al cargar en Mataró
@@ -84,30 +85,29 @@
     repostaje: 0.33,           // h por repostaje
     muelles: 6,                // muelles de carga en Mataró (0 = sin límite)
     anticipoCarga: 6,          // h antes de la salida en que ya se puede cargar (turno de noche)
-    horarios: 'reales',        // 'reales' (cada cliente recibe en su horario) | 'abiertos' (24 h)
-    // Costes
-    costes: 'reales',          // 'reales' (desglose) | 'km' (€ por km constante, como el enunciado)
-    costeKm: 1.2,              // €/km (modo 'km')
-    precioGasoleo: 1.429,      // €/L sin IVA (la empresa recupera el IVA); se actualiza con el precio del día
-    sueldoHora: 22,            // € por hora de trabajo del conductor (salario + Seguridad Social)
-    dietaNoche: 55,            // € por noche fuera (cena, alojamiento o parking vigilado y desayuno)
-    peajeKm: 0,                // €/km de peajes (0: se va por autovías libres)
+    // Horarios de recepción: la BD no los trae; a cada centro se le asigna uno (ver HORARIOS)
+    // Costes (fijos)
+    precioGasoleo: 1.429,      // €/L sin IVA (la empresa recupera el IVA). Lo pone el panel con el
+                               // precio del día de la API del Ministerio; este es el último guardado.
+    // Convenio colectivo de transporte de mercancías por carretera y logística de la provincia
+    // de Barcelona 2026-2028 (tablas de 2026), el que aplica a una empresa de Mataró:
+    //  · conductor mecánico: 16,35 €/h de base para la hora ordinaria; con la Seguridad Social a
+    //    cargo de la empresa (23,6 % contingencias comunes + 5,5 % desempleo + 0,2 % FOGASA +
+    //    0,6 % formación + 0,75 % MEI + 3,7 % accidentes del CNAE 494 = 34,35 %) son 21,97 €/h
+    //  · dieta completa nacional (comida, cena, dormir y desayuno): 59,02 € por noche fuera
+    sueldoHora: 21.97,         // € por hora de trabajo del conductor (salario + Seguridad Social)
+    dietaNoche: 59.02,         // € por noche fuera de casa
+    peajeKm: 0,                // €/km de peajes: desde 2021 casi todas las autopistas del
+                               // Mediterráneo son gratis y el plan va por autovías libres
     // Distancias y caducidad
-    distancias: 'carretera',   // 'carretera' (tabla real de OpenRouteService) | 'recta' (línea recta × factor)
-    factorCarretera: 1.25,     // km por carretera / km en línea recta (si no hay tabla real)
+    factorCarretera: 1.25,     // km por carretera / km en línea recta, solo si falta un tramo en la tabla
     vidaResidual: 0.7,         // fracción de vida útil que debe quedar al entregar
-    modeloCaducidad: 'sincronizada', // 'sincronizada' | 'literal'
     diasInicio: 1,             // la fabricación empieza al día siguiente del pedido
     horaSalida: 6              // hora a la que salen los camiones cuando el pedido está listo
   };
 
-  /** Dos formas de trabajar: lo más parecido a la realidad, o exactamente las suposiciones del enunciado. */
-  const MODOS = {
-    realista: { flota: 'tipos', tiempos: 'carretera', trafico: 'normal', meteo: 'prevision', incidencias: 'pocas',
-      normativa: 'completa', horarios: 'reales', muelles: 6, costes: 'reales' },
-    enunciado: { flota: 'homogenea', tiempos: 'media', trafico: 'no', meteo: 'no', incidencias: 'no',
-      normativa: 'basica', horarios: 'abiertos', muelles: 0, costes: 'km' }
-  };
+  /** Velocidad media solo para un tramo que no esté en la tabla de tiempos (p. ej. un destino nuevo). */
+  const VEL_SIN_DATOS = 75;
 
   /* ---------- Utilidades ---------- */
 
@@ -322,7 +322,6 @@
 
   /** Primera hora ≥ t en que el cliente puede recibir y terminar la descarga (dur horas). */
   function aperturaDesde(esc, dest, t, dur) {
-    if (esc.P.horarios !== 'reales') return t;
     const H = horarioDe(dest);
     if (H.siempre) return t;
     const { d } = diaHora(esc, t);
@@ -353,14 +352,8 @@
       const listo = new Date(dia.getTime());
       listo.setDate(listo.getDate() + P.diasInicio + p.fab);
       listo.setHours(P.horaSalida, 0, 0, 0);
-      let caduca;
-      if (P.modeloCaducidad === 'literal') {
-        // Fórmula del enunciado: Fecha Pedido + Tiempo Fabricación + Días Caducidad (mínimo)
-        caduca = new Date(fp.getTime() + p.cad * H_DIA * 3600e3);
-      } else {
-        // Fabricación sincronizada: todo termina el mismo día y la vida útil cuenta desde ahí
-        caduca = new Date(listo.getTime() + p.minc * H_DIA * 3600e3);
-      }
+      // Fabricación sincronizada: todo el pedido termina el mismo día y la vida útil cuenta desde ahí
+      const caduca = new Date(listo.getTime() + p.minc * H_DIA * 3600e3);
       // Debe llegar con al menos 'vidaResidual' de su vida útil por delante
       const limite = new Date(caduca.getTime() - P.vidaResidual * p.minc * H_DIA * 3600e3);
       const d = data.destinos[p.dest];
@@ -375,7 +368,7 @@
       return {
         i, id: c.p.id, dest: c.p.dest, lat: c.d.lat, lon: c.d.lon,
         ciudad: c.d.ciudad, prov: c.d.prov, u: c.p.u, imp: c.p.imp, cli: c.p.cli,
-        m3, kg, pales: Math.ceil(m3 / P.m3Pale - 1e-9),
+        m3, kg, pales: Math.ceil(m3 / P.m3Pale - 1e-9), fam: c.p.fam || null,
         readyH: h(c.listo), limiteH: h(c.limite), caducaH: h(c.caduca)
       };
     });
@@ -385,7 +378,7 @@
     const pts = [origen, ...nodos];
     const n = pts.length;
     const dist = new Float64Array(n * n);
-    const tabla = P.distancias === 'carretera' && data.distancias ? data.distancias : null;
+    const tabla = data.distancias || null;
     const fila = tabla ? new Map(tabla.ids.map((id, k) => [String(id), k])) : null;
     const idx = pts.map((p, a) => (tabla ? fila.get(a === 0 ? 'origen' : String(nodos[a - 1].dest)) : undefined));
     let reales = 0, estimadas = 0;
@@ -400,10 +393,9 @@
     const fuente = !tabla ? 'recta' : estimadas === 0 ? 'carretera' : 'mixta';
 
     // Horas de conducción sin tráfico de cada tramo.
-    //  · 'carretera': el tiempo real del camión según OpenRouteService (tiene en cuenta el tipo
-    //    de vía: autovía, nacional, travesías…), sin bajar nunca de km ÷ velMax (límite de la DGT).
-    //  · 'media': km ÷ velocidad media, como pide el enunciado.
-    const usarTiempoReal = tabla && P.tiempos === 'carretera' && Array.isArray(tabla.horas);
+    // El tiempo real del camión según OpenRouteService (tiene en cuenta el tipo de vía: autovía,
+    // nacional, travesías…), sin bajar nunca de km ÷ velMax (límite de la DGT).
+    const usarTiempoReal = tabla && Array.isArray(tabla.horas);
     const horas = new Float64Array(n * n);
     let tReales = 0;
     for (let a = 0; a < n; a++)
@@ -411,7 +403,7 @@
         if (a === b) continue;
         const km = dist[a * n + b];
         let hh = usarTiempoReal && idx[a] !== undefined && idx[b] !== undefined ? tabla.horas[idx[a]][idx[b]] : null;
-        if (hh == null) hh = km / P.velocidad;
+        if (hh == null) hh = km / VEL_SIN_DATOS;
         else { hh = Math.max(hh, km / P.velMax); tReales++; }
         horas[a * n + b] = hh;
       }
@@ -577,15 +569,13 @@
     return { u, pales, kg, m3 };
   }
 
-  /** ¿Cabe la carga en el vehículo? En flota homogénea se cuenta en unidades, como el enunciado. */
+  /** ¿Cabe la carga en el vehículo? Palés, peso máximo y volumen. */
   function cabe(esc, c, veh) {
-    if (esc.P.flota === 'homogenea') return c.u <= esc.P.capacidad;
     return c.pales <= veh.pales && c.kg <= veh.kg + 1e-6 && c.m3 <= veh.m3 + 1e-6;
   }
 
   /** Horas que tarda en cargarse el vehículo en Mataró. */
   function horasCarga(esc, ruta) {
-    if (esc.P.flota === 'homogenea') return esc.P.carga;
     return esc.P.cargaFija + cargaDe(esc, ruta).pales * esc.P.minPaleCarga / 60;
   }
 
@@ -601,7 +591,6 @@
     const { P, nodos, dist, n } = esc;
     const veh = opc.veh || esc.vehRuta || null;
     const conIncid = !!opc.incid && esc.incid.length > 0;
-    const completa = P.normativa === 'completa';
     const tramos = conTramos ? [] : null;
     const R = { km: 0, horasConduccion: 0, horasTrafico: 0, horasMeteo: 0, horasIncid: 0, horasEspera: 0, horasEsperaPagada: 0,
       horasTrabajo: 0, pausas: 0, descansos: 0, reducidos: 0, extendidos: 0, noches: 0, repostajes: [], litros: 0, litrosFrio: 0,
@@ -626,14 +615,14 @@
       }
       tramos.push(Object.assign({ tipo, t0, t1, a: pa, b: pb, f0, f1, pierna, m, z, causa }, info && info.extra));
     };
-    // Normativa: con la completa, jornada de 15 h si aún puede reducir el descanso (9 h), si no 13 h
-    const amp = () => (completa ? (st.red < 3 ? 15 : 13) : Infinity);
-    const limDia = () => (completa ? (st.extHoy ? 10 : 9) : P.maxDia);
-    const durDescanso = () => (completa ? (st.red < 3 ? 9 : 11) : P.descansoDiario);
+    // Normativa: jornada de 15 h si aún puede reducir el descanso (9 h), si no 13 h
+    const amp = () => (st.red < 3 ? 15 : 13);
+    const limDia = () => (st.extHoy ? 10 : 9);
+    const durDescanso = () => (st.red < 3 ? 9 : 11);
     const descanso = f => {
       let d = durDescanso(), semanal = false;
-      if (completa && st.semana >= 56 - 1e-9) { d = 45; semanal = true; }
-      const reducido = completa && !semanal && d < 11;
+      if (st.semana >= 56 - 1e-9) { d = 45; semanal = true; }
+      const reducido = !semanal && d < 11;
       add('descanso', st.t, st.t + d, f, f, { extra: { reducido, semanal } });
       st.t += d; st.seguida = 0; st.dia = 0; st.jIni = st.t; st.extHoy = false;
       if (reducido) { st.red++; R.reducidos++; }
@@ -649,7 +638,7 @@
       let resto = h, hecho = 0;
       while (resto > 1e-9) {
         let tramo = Math.min(resto, P.maxSeguida - st.seguida, limDia() - st.dia, st.jIni + amp() - st.t);
-        if (completa) tramo = Math.min(tramo, 56 - st.semana);
+        tramo = Math.min(tramo, 56 - st.semana);
         if (tramo > 1e-9) {
           add(info.tipo || 'conduce', st.t, st.t + tramo, fa + (fb - fa) * hecho / h, fa + (fb - fa) * (hecho + tramo) / h, info);
           st.t += tramo; st.seguida += tramo; st.dia += tramo; st.semana += tramo;
@@ -658,11 +647,11 @@
         if (resto > 1e-9) {
           const f = fa + (fb - fa) * hecho / h;
           // Día de 10 h (dos veces por semana) si con esa hora termina esta pierna
-          if (completa && !st.extHoy && st.ext < 2 && st.dia >= 9 - 1e-9 && st.seguida < P.maxSeguida - 1e-9) {
+          if (!st.extHoy && st.ext < 2 && st.dia >= 9 - 1e-9 && st.seguida < P.maxSeguida - 1e-9) {
             const falta = resto + legBase * (1 - fb);
             if (falta <= 1 + 1e-9 && st.t + falta <= st.jIni + amp()) { st.extHoy = true; st.ext++; R.extendidos++; continue; }
           }
-          if (st.dia >= limDia() - 1e-9 || st.jIni + amp() - st.t <= 1e-9 || (completa && st.semana >= 56 - 1e-9) ||
+          if (st.dia >= limDia() - 1e-9 || st.jIni + amp() - st.t <= 1e-9 || st.semana >= 56 - 1e-9 ||
               st.t + P.pausa + 0.05 > st.jIni + amp()) descanso(f);
           else pausa(f);
         }
@@ -671,7 +660,7 @@
     };
     /** Otro trabajo (descargar, repostar): no cuenta como conducción, pero sí para la jornada. */
     const trabajo = (h, tipo, f, extra) => {
-      if (completa && st.t + h > st.jIni + amp() + 1e-9) descanso(f);
+      if (st.t + h > st.jIni + amp() + 1e-9) descanso(f);
       add(tipo, st.t, st.t + h, f, f, { extra });
       st.t += h; R.horasTrabajo += h;
     };
@@ -680,14 +669,14 @@
       const w = hasta - st.t;
       if (w <= 1e-9) return;
       if (w >= durDescanso() - 1e-9) {
-        const reducido = completa && w < 11 - 1e-9;
+        const reducido = w < 11 - 1e-9;
         add('espera', st.t, hasta, f, f, { extra: Object.assign({ descanso: true }, extra) });
         st.t = hasta; st.seguida = 0; st.dia = 0; st.jIni = hasta; st.extHoy = false;
         if (reducido) { st.red++; R.reducidos++; }
         R.descansos++; R.noches++; R.horasEspera += w;
         return;
       }
-      if (completa && hasta > st.jIni + amp() + 1e-9) { descanso(f); esperar(hasta, f, extra); return; }
+      if (hasta > st.jIni + amp() + 1e-9) { descanso(f); esperar(hasta, f, extra); return; }
       add('espera', st.t, hasta, f, f, { extra });
       if (w >= P.pausa - 1e-9) st.seguida = 0;
       st.t = hasta; R.horasEspera += w; R.horasEsperaPagada += w;
@@ -778,7 +767,7 @@
       conducir(prev, ruta[k] + 1);
       let palesG = 0, kgG = 0;
       for (let j = k; j < ruta.length && nodos[ruta[j]].dest === nodo.dest; j++) { palesG += nodos[ruta[j]].pales; kgG += nodos[ruta[j]].kg; }
-      const durDesc = P.flota === 'homogenea' ? P.descarga : P.descargaFija + palesG * P.minPale / 60;
+      const durDesc = P.descargaFija + palesG * P.minPale / 60;
       const abre = aperturaDesde(esc, nodo.dest, st.t, durDesc);
       if (abre > st.t + 1e-9) { R.esperasCliente++; esperar(abre, 1, { cliente: true, abre }); }
       llegadas[k] = st.t;
@@ -941,11 +930,6 @@
   /** Coste de un viaje (sin el coste fijo del vehículo, que va por días de flota). */
   function costeViaje(esc, sim, veh, cargaH) {
     const P = esc.P;
-    if (P.costes === 'km') {
-      const total = sim.km * P.costeKm;
-      return { total, km: total, gasoleo: 0, frio: 0, conductor: 0, dietas: 0, mantenimiento: 0, peajes: 0,
-        litros: sim.litros + sim.litrosFrio, co2: (sim.litros + sim.litrosFrio) * CO2_LITRO };
-    }
     const gasoleo = sim.litros * P.precioGasoleo;
     const frio = sim.litrosFrio * P.precioGasoleo;
     const horasPagadas = sim.horasConduccion + sim.horasTrabajo + sim.horasEsperaPagada + (cargaH || 0);
@@ -1062,7 +1046,7 @@
       finH = Math.max(finH, v.sim.finH);
     }
     const dias = Math.max(1, Math.ceil(finH / 24));
-    if (esc.P.costes !== 'km') for (const c of camiones) coste += c.veh.fijoDia * dias;
+    for (const c of camiones) coste += c.veh.fijoDia * dias;
     return { coste, tarde, dias };
   }
 
@@ -1092,12 +1076,6 @@
   function vehiculosDe(P) {
     const lista = Array.isArray(P.vehiculos) && P.vehiculos.length ? P.vehiculos : VEHICULOS;
     return VEHICULOS.map(base => Object.assign({}, base, lista.find(v => v.id === base.id) || {}));
-  }
-
-  /** Vehículo de la flota homogénea: un tráiler frigorífico, pero con la capacidad en unidades. */
-  function vehiculoHomogeneo(P) {
-    const t = vehiculosDe(P).find(v => v.id === 'trailer');
-    return Object.assign({}, t, { id: 'homogeneo', nombre: 'Camión frigorífico', corto: 'Camión', modelo: 'Flota homogénea: todos iguales, capacidad en unidades' });
   }
 
   /* ---------- Orquestación ---------- */
@@ -1164,8 +1142,7 @@
   function rutasORTools(esc) {
     const sol = esc.ortools && esc.ortools.soluciones;
     if (!sol) return null;
-    const modo = esc.P.flota === 'homogenea' ? 'enunciado' : 'realista';
-    const s = sol[`${modo}:${esc.vehRuta.id}`];
+    const s = sol[`realista:${esc.vehRuta.id}`];
     return s ? rutasExternas(esc, s.rutas) : null;
   }
 
@@ -1190,23 +1167,13 @@
     const tIni = (typeof performance !== 'undefined' ? performance : Date).now();
     const esc = construirEscenario(data, P);
 
-    let alternativas;
-    if (P.flota === 'tipos') {
-      esc.vehs = P.vehiculos.filter(v => v.usar).sort((a, b) => a.pales - b.pales || a.kg - b.kg);
-      if (!esc.vehs.length) return { error: 'Activa al menos un tipo de vehículo en Ajustes.', P };
-      const noCabe = esc.nodos.find(nd => !esc.vehs.some(v => cabe(esc, nd, v)));
-      if (noCabe) {
-        return { error: `El pedido ${noCabe.id} ocupa ${noCabe.pales} palés y pesa ${Math.round(noCabe.kg).toLocaleString('es-ES')} kg: no cabe en ningún vehículo activo. Activa uno más grande; un pedido no se puede repartir entre dos vehículos.`, P };
-      }
-      alternativas = esc.vehs.filter(v => esc.nodos.some(nd => cabe(esc, nd, v)));
-    } else {
-      esc.vehs = [vehiculoHomogeneo(P)];
-      const maxU = Math.max(...esc.nodos.map(nd => nd.u));
-      if (maxU > P.capacidad) {
-        return { error: `Hay pedidos de ${maxU.toLocaleString('es-ES')} unidades y el camión solo admite ${P.capacidad.toLocaleString('es-ES')}. Sube la capacidad: un pedido no se puede repartir entre dos camiones.`, P };
-      }
-      alternativas = esc.vehs;
+    esc.vehs = P.vehiculos.filter(v => v.usar).sort((a, b) => a.pales - b.pales || a.kg - b.kg);
+    if (!esc.vehs.length) return { error: 'Activa al menos un tipo de vehículo en Ajustes.', P };
+    const noCabe = esc.nodos.find(nd => !esc.vehs.some(v => cabe(esc, nd, v)));
+    if (noCabe) {
+      return { error: `El pedido ${noCabe.id} ocupa ${noCabe.pales} palés y pesa ${Math.round(noCabe.kg).toLocaleString('es-ES')} kg: no cabe en ningún vehículo activo. Activa uno más grande; un pedido no se puede repartir entre dos vehículos.`, P };
     }
+    const alternativas = esc.vehs.filter(v => esc.nodos.some(nd => cabe(esc, nd, v)));
     esc.vehRuta = alternativas[alternativas.length - 1];
     const imposibles = marcarImposibles(esc);
     esc.modeloIA = data.iaModelo || null;
@@ -1224,7 +1191,7 @@
       esc.reparados = 0;
       const rutas = alg.fn(esc);
       if (!rutas) continue;                       // OR-Tools sin solución para este vehículo
-      const viajesV = rutas.map(r => ({ ruta: r, veh: P.flota === 'tipos' ? elegirVehiculo(esc, r) : V }));
+      const viajesV = rutas.map(r => ({ ruta: r, veh: elegirVehiculo(esc, r) }));
       const camiones = asignarFlota(esc, viajesV);
       const esperaMuelles = programarMuelles(esc, camiones);
       const res = resumirSolucion(esc, camiones);
@@ -1261,7 +1228,7 @@
       v.coste = costeViaje(esc, v.sim, v.veh, horasCarga(esc, v.ruta));
       v.costePlan = costeViaje(esc, v.plan, v.veh, horasCarga(esc, v.ruta));
       const c = v.sim.carga;
-      v.ocupacion = P.flota === 'homogenea' ? c.u / P.capacidad : Math.max(c.pales / v.veh.pales, c.kg / v.veh.kg);
+      v.ocupacion = Math.max(c.pales / v.veh.pales, c.kg / v.veh.kg);
     }
     // Incidencias: a quién afectan y cuánto
     for (const inc of esc.incid) {
@@ -1275,9 +1242,9 @@
     const dias = Math.max(1, Math.ceil(finH / 24));
     const desglose = { gasoleo: 0, frio: 0, conductor: 0, dietas: 0, mantenimiento: 0, peajes: 0, vehiculos: 0, km: 0 };
     for (const v of viajes) for (const k of Object.keys(desglose)) if (v.coste[k]) desglose[k] += v.coste[k];
-    if (P.costes !== 'km') for (const c of camiones) desglose.vehiculos += c.veh.fijoDia * dias;
+    for (const c of camiones) desglose.vehiculos += c.veh.fijoDia * dias;
     const coste = Object.values(desglose).reduce((s, x) => s + x, 0);
-    const costePlan = suma(v => v.costePlan.total) + (P.costes !== 'km' ? desglose.vehiculos : 0);
+    const costePlan = suma(v => v.costePlan.total) + desglose.vehiculos;
     const flotaTipos = {};
     for (const c of camiones) flotaTipos[c.veh.id] = (flotaTipos[c.veh.id] || 0) + 1;
     const horasCond = suma(v => v.sim.horasConduccion);
@@ -1385,7 +1352,7 @@
     return out;
   }
 
-  const API = { PARAMS_DEFECTO, VEHICULOS, MODOS, ALGORITMOS, AREAS, HORARIOS, planificar, simularViaje, construirEscenario,
+  const API = { PARAMS_DEFECTO, VEHICULOS, ALGORITMOS, AREAS, HORARIOS, planificar, simularViaje, construirEscenario,
     multiplicador, meteoEn, factorTiempo, precioEn, horarioDe, haversine, leerSQL, lugarCercano };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.MotorRutas = API;

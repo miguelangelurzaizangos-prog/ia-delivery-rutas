@@ -1,7 +1,7 @@
 /**
  * Comparación justa de todos los métodos con el MISMO simulador y los mismos 133 pedidos:
  * Clarke-Wright + mejora local, IA propia y Google OR-Tools, más un vehículo por pedido como
- * punto de partida, en los dos modos (realista y como el enunciado).
+ * punto de partida (el simulador solo tiene el modo realista).
  *
  *   node ia/comparar.js            → tabla en pantalla + ia/resultados/comparacion.json
  *   node ia/comparar.js --rapido   → la IA con menos salidas (para probar)
@@ -19,7 +19,7 @@ function comparar(opc) {
   data.iaModelo = leerSi('ia-modelo.json');
   data.ortools = leerSi('ortools.json');
   const res = {};
-  for (const modo of ['realista', 'enunciado']) {
+  for (const modo of ['realista']) {
     res[modo] = {};
     for (const clave of [...Object.keys(M.ALGORITMOS), 'ia+mejora']) {
       const alg = clave === 'ia+mejora' ? 'ia' : clave;
@@ -46,7 +46,7 @@ function comparar(opc) {
  * Incertidumbre: el plan se hace sin conocer las incidencias. Se ejecuta cada plan con 10 tiradas
  * distintas de incidencias ("muchas") y se cuenta cuántos pedidos llegan tarde de media.
  * Generalización: escenarios que la IA no vio al entrenar (otra capacidad, sin tráileres,
- * solo la mitad de los pedidos, fórmula literal de caducidad).
+ * solo la mitad de los pedidos, más vida útil exigida, menos muelles).
  */
 function robustez(opc, semillas) {
   const data = cargarDatos();
@@ -71,12 +71,10 @@ function generalizacion(opc) {
   base.iaModelo = leerSi('ia-modelo.json');
   const mitad = Object.assign({}, base, { pedidos: base.pedidos.filter((_, i) => i % 2 === 0) });
   const casos = [
-    ['Enunciado, camión de 20.000 u', base, Object.assign(paramsModo('enunciado', base), { capacidad: 20000 })],
-    ['Enunciado, camión de 45.000 u', base, Object.assign(paramsModo('enunciado', base), { capacidad: 45000 })],
     ['Realista, sin tráileres (solo rígidos)', base, Object.assign(paramsModo('realista', base), { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v, { usar: v.id !== 'trailer' })) })],
     ['Realista, la mitad de los pedidos', mitad, paramsModo('realista', base)],
-    ['Enunciado, velocidad media 60 km/h', base, Object.assign(paramsModo('enunciado', base), { velocidad: 60 })],
-    ['Realista, vida residual exigida 80 %', base, Object.assign(paramsModo('realista', base), { vidaResidual: 0.8 })]
+    ['Realista, vida residual exigida 80 %', base, Object.assign(paramsModo('realista', base), { vidaResidual: 0.8 })],
+    ['Realista, solo 2 muelles de carga', base, Object.assign(paramsModo('realista', base), { muelles: 2 })]
   ];
   return casos.map(([nombre, data, P]) => {
     const fila = { nombre };

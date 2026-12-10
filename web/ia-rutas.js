@@ -241,16 +241,15 @@
     const { nodos, P } = esc;
     const V = esc.vehRuta;
     const n = nodos.length + 1;
-    const homog = P.flota === 'homogenea';
     const dem = new Float32Array(n), lim = new Float32Array(n);
     lim[0] = 1e4;
     let palesMedios = 0;
     for (const nd of nodos) {
-      dem[nd.i + 1] = homog ? nd.u / P.capacidad : Math.max(nd.pales / V.pales, nd.kg / V.kg, nd.m3 / V.m3);
+      dem[nd.i + 1] = Math.max(nd.pales / V.pales, nd.kg / V.kg, nd.m3 / V.m3);
       lim[nd.i + 1] = nd.imposible ? 1e4 : nd.limiteH;
       palesMedios += nd.pales / nodos.length;
     }
-    const servicio = homog ? P.descarga : P.descargaFija + P.minPale * palesMedios / 60;
+    const servicio = P.descargaFija + P.minPale * palesMedios / 60;
     const horas = new Float32Array(esc.horas);
     const ent = { dem, lim, horas, servicio };
     const factible = r => !!esc._factible(r);

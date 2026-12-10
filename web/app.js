@@ -27,6 +27,8 @@ const LOC = EN ? 'en-GB' : 'es-ES';
 document.documentElement.lang = LANG;
 /** Textos fijos que vienen del motor de rutas o de los datos (nombres de vehículos, incidencias, errores…). */
 const TX = {
+  'Croquetas Congeladas': 'Frozen croquettes', 'Ensalada Preparada': 'Ready-made salad', 'Fuet Extra': 'Fuet (cured sausage)', 'Gazpacho Fresco': 'Fresh gazpacho',
+  'Jamón Cocido': 'Cooked ham', 'Leche Entera': 'Whole milk', 'Pizza Refrigerada': 'Chilled pizza', 'Queso Semicurado': 'Semi-cured cheese', 'Tomate Triturado': 'Crushed tomato', 'Yogur Natural': 'Natural yogurt',
   'Furgoneta frigorífica': 'Refrigerated van', 'Camión rígido frigorífico': 'Refrigerated rigid truck', 'Tráiler frigorífico': 'Refrigerated trailer', 'Camión frigorífico': 'Refrigerated truck',
   'Furgoneta': 'Van', 'Rígido': 'Rigid truck', 'Tráiler': 'Trailer', 'Camión': 'Truck', 'Vehículo': 'Vehicle',
   '3,5 t con caja isoterma (tipo Mercedes-Benz Sprinter)': '3.5 t with an insulated box (like a Mercedes-Benz Sprinter)',
@@ -58,36 +60,17 @@ function tx(s) {
 }
 /** Etiquetas del panel de Ajustes. */
 const AJ = {
-  'Flota': 'Fleet', 'Un pedido va entero en un solo vehículo, como dice el enunciado.': 'An order travels whole in one vehicle, as the brief says.',
-  'Tipo de flota': 'Fleet type', 'Por tipos de vehículo: palés, peso y volumen': 'By vehicle type: pallets, weight and volume', 'Todos iguales, capacidad en unidades (enunciado)': 'All equal, capacity in units (brief)',
-  'Capacidad del camión': 'Truck capacity', 'Un pedido nunca se parte: tiene que caber entero.': 'An order is never split: it must fit whole.',
-  'Mercancía por palé': 'Goods per pallet', 'Palé europeo de 1,2 × 0,8 m cargado hasta 1,8 m de alto. El volumen de cada producto viene de Supabase.': 'Euro pallet of 1.2 × 0.8 m loaded up to 1.8 m high. The volume of each product comes from Supabase.',
-  'Carretera y tiempo': 'Roads and weather', 'Tiempo de viaje': 'Travel time', 'Real del camión en cada carretera': 'Real truck time on each road', 'Velocidad media fija (enunciado)': 'Fixed average speed (brief)',
-  'El real tiene en cuenta si es autovía, nacional o travesía.': 'The real one knows if it is a motorway, a main road or a town crossing.',
-  'Velocidad máxima del camión': 'Truck top speed', 'La DGT limita los camiones a 90 km/h en autovía y a 80 en carretera convencional.': 'The DGT limits trucks to 90 km/h on motorways and 80 on ordinary roads.',
-  'Velocidad media': 'Average speed', 'Todos los tramos a la misma velocidad, como dice el enunciado.': 'Every leg at the same speed, as the brief says.',
+  'Flota': 'Fleet', 'Un pedido va entero en un solo vehículo y la carga va en palés europeos. Las medidas y los costes de cada vehículo son fijos: aquí solo eliges qué tipos se usan.': 'An order travels whole in one vehicle and the load goes on Euro pallets. The size and costs of each vehicle are fixed: here you only choose which types are used.',
+  'Carretera y tiempo': 'Roads and weather', 'Cada tramo va a la velocidad a la que puede ir un camión por esa carretera (OpenRouteService), nunca a más de 90 km/h, el límite de la DGT para camiones.': 'Each leg goes at the speed a truck can drive on that road (OpenRouteService), never above 90 km/h, the DGT limit for trucks.',
   'Tráfico en hora punta': 'Rush-hour traffic', 'Normal': 'Normal', 'Intenso': 'Heavy', 'Sin tráfico': 'No traffic', 'Cruzar Madrid, Barcelona, Valencia y otras 19 ciudades cuesta más en hora punta.': 'Crossing Madrid, Barcelona, Valencia and 19 other cities takes longer at rush hour.',
   'Tiempo meteorológico': 'Weather', 'Previsión real para esos días': 'Real forecast for those days', 'Sin tener en cuenta el tiempo': 'Ignore the weather', 'Actualizar previsión': 'Update forecast',
   'Incidencias imprevistas': 'Unexpected incidents', 'Pocas (6)': 'Few (6)', 'Muchas (16)': 'Many (16)', 'Ninguna': 'None', 'Accidentes, retenciones, obras y cortes de carretera que el plan no conocía.': 'Accidents, traffic jams, road works and closed roads that the plan did not know.',
   'Otras incidencias': 'Other incidents', 'Cortar una carretera': 'Close a road',
-  'Conductores': 'Drivers', 'Normativa de conducción': 'Driving rules', 'Reglamento europeo completo (CE 561/2006)': 'Full EU regulation (EC 561/2006)', 'Básica: 4,5 h + 45 min y 9 h al día': 'Basic: 4.5 h + 45 min and 9 h per day',
-  'Pausa de 45 min cada 4,5 h; 9 h de conducción al día (10 h dos veces por semana); descanso de 11 h (9 h tres veces); jornada de 13 o 15 h; 56 h a la semana. El tiempo en atasco cuenta como conducción y una espera larga en el cliente sirve de descanso.': 'A 45-min break every 4.5 h; 9 h of driving per day (10 h twice a week); 11 h of rest (9 h three times); a working day of 13 or 15 h; 56 h per week. Time in traffic jams counts as driving, and a long wait at the customer counts as rest.',
-  'Pausa de 45 min cada 4,5 h, como mucho las horas de abajo al día y 11 h de descanso.': 'A 45-min break every 4.5 h, at most the hours below per day and 11 h of rest.',
-  'Conducción máxima al día': 'Maximum driving per day', 'Almacén y clientes': 'Warehouse and customers', 'Muelles de carga en Mataró': 'Loading docks in Mataró',
-  'Con pocos, los vehículos hacen cola para cargar y salen más tarde. Se puede cargar desde 6 h antes de la salida.': 'With few docks, vehicles queue to load and leave later. Loading can start 6 h before departure.',
-  'Horario de los clientes': 'Customer opening hours', 'Cada cliente recibe en su horario': 'Each customer receives in its opening hours', 'Todos reciben a cualquier hora': 'All receive at any time',
-  'La base de datos no trae horarios: el 45 % de los centros abre 24 h y el resto de lunes a sábado, todo el día o solo por la mañana. Si llega con el cliente cerrado, el conductor espera.': 'The database has no opening hours: 45% of the sites are open 24 h and the rest Monday to Saturday, all day or only in the morning. If the truck arrives when the customer is closed, the driver waits.',
-  'Descarga': 'Unloading', 'Más 20 min por parada: atraque, papeles y control de temperatura. Cargar en Mataró cuesta 2 min por palé.': 'Plus 20 min per stop: docking, paperwork and temperature check. Loading in Mataró takes 2 min per pallet.',
-  'Descarga en cada parada': 'Unloading at each stop', 'Carga entre viajes en Mataró': 'Loading between trips in Mataró',
-  'Costes': 'Costs', 'Cálculo del coste': 'Cost model', 'Real: gasóleo, frío, conductor, dietas, mantenimiento…': 'Real: diesel, cooling, driver, allowances, maintenance…', 'Coste por km constante (enunciado)': 'Constant cost per km (brief)',
-  'Coste por kilómetro': 'Cost per kilometre', 'Gasóleo, sin IVA': 'Diesel, without VAT', 'Usar el precio de hoy': 'Use today\'s price', 'Coste del conductor': 'Driver cost',
-  'Salario y Seguridad Social por hora de trabajo (conducción, carga, descarga y esperas).': 'Salary and social security per working hour (driving, loading, unloading and waiting).',
-  'Dieta por noche fuera': 'Allowance per night away', 'Peajes': 'Tolls', 'Desde 2021 casi todas las autopistas de Cataluña y del Mediterráneo son gratis: por defecto se va por autovías libres.': 'Since 2021 almost all motorways in Catalonia and on the Mediterranean are free: by default trucks use toll-free roads.',
-  'Caducidad y distancias': 'Expiry and distances', 'Vida útil que debe quedar al entregar': 'Shelf life left at delivery', 'Más alto = plazos más cortos y más vehículos.': 'Higher = shorter deadlines and more vehicles.',
-  'Cómo se calcula la caducidad': 'How expiry is calculated', 'Fabricación sincronizada': 'Synchronised production', 'Fórmula literal del enunciado': 'Literal formula of the brief',
-  'Con la fórmula literal ningún pedido llega a tiempo con estos datos (ver notas al final).': 'With the literal formula no order arrives on time with this data (see the notes at the end).',
-  'Distancias': 'Distances', 'Por carretera real (camión, OpenRouteService)': 'Real road (truck, OpenRouteService)', 'Línea recta × factor de carretera': 'Straight line × road factor',
-  'Factor de carretera': 'Road factor', 'Km por carretera frente a km en línea recta.': 'Road km compared with straight-line km.'
+  'Conductores': 'Drivers', 'Reglamento europeo CE 561/2006 completo: pausa de 45 min cada 4,5 h; 9 h de conducción al día (10 h dos veces por semana); descanso de 11 h (9 h tres veces); jornada de 13 o 15 h; 56 h a la semana. El tiempo en atasco cuenta como conducción y una espera larga en el cliente sirve de descanso.': 'Full EU Regulation EC 561/2006: a 45-min break every 4.5 h; 9 h of driving per day (10 h twice a week); 11 h of rest (9 h three times); working day of 13 or 15 h; 56 h per week. Time in traffic jams counts as driving, and a long wait at the customer counts as rest.',
+  'Almacén y clientes': 'Warehouse and customers', 'Descarga: 20 min por parada (atraque, papeles y control de temperatura) y 3 min por palé; cargar en Mataró cuesta 2 min por palé. La base de datos no trae horarios: el 45 % de los centros abre 24 h y el resto de lunes a sábado, todo el día o solo por la mañana. Si el vehículo llega con el cliente cerrado, espera.': 'Unloading: 20 min per stop (docking, paperwork and temperature check) and 3 min per pallet; loading in Mataró takes 2 min per pallet. The database has no opening hours: 45% of the sites are open 24 h and the rest Monday to Saturday, all day or only in the morning. If the vehicle arrives when the customer is closed, it waits.',
+  'Muelles de carga en Mataró': 'Loading docks in Mataró', 'Con pocos, los vehículos hacen cola para cargar y salen más tarde. Se puede cargar desde 6 h antes de la salida.': 'With few docks, vehicles queue to load and leave later. Loading can start 6 h before departure.',
+  'Costes': 'Costs', 'Gasóleo': 'Diesel', 'Conductor': 'Driver',
+  'Caducidad': 'Expiry', 'Vida útil que debe quedar al entregar': 'Shelf life left at delivery', 'Más alto = plazos más cortos y más vehículos.': 'Higher = shorter deadlines and more vehicles.'
 };
 const aj = s => (EN && typeof s === 'string' && AJ[s]) || s;
 function trAjustes(lista) {
@@ -114,8 +97,8 @@ const HTML_EN = {
   'Resumen': 'Summary', 'Provincias': 'Provinces', 'Entregas': 'Deliveries', 'Vehículos': 'Vehicles', 'Ajustes': 'Settings',
   'Buscar pedido por número': 'Find an order by number', 'Buscar': 'Search', 'Filtrar puntos de entrega': 'Filter delivery points',
   'Todas': 'All', 'Pendientes': 'Pending', 'Entregadas': 'Delivered', 'Tarde': 'Late',
-  'Cambia un valor y el plan se recalcula al momento.': 'Change a value and the plan is recalculated at once.',
-  'Realista': 'Realistic', 'Como el enunciado': 'Like the brief', 'Ahorros + mejora': 'Clarke-Wright', 'IA propia (red neuronal)': 'Our own AI', 'Google OR-Tools': 'Google OR-Tools',
+  'Todo es realista: vehículos, carreteras, conductores y costes reales. Cambia un valor y el plan se recalcula al momento.': 'Everything is realistic: real vehicles, roads, drivers and costs. Change a value and the plan is recalculated at once.',
+  'Ahorros + mejora': 'Clarke-Wright', 'IA propia (red neuronal)': 'Our own AI', 'Google OR-Tools': 'Google OR-Tools',
   'Restablecer valores': 'Reset values', 'Cargar otra base de datos exportada (.sql de BDIADelivery)': 'Load another exported database (BDIADelivery .sql)',
   'Vista satélite': 'Satellite view', 'Rutas': 'Routes', 'Provincias según unidades pedidas': 'Provinces by units ordered', 'Nombres de provincias y destinos': 'Names of provinces and destinations',
   'Luz según la hora de la simulación': 'Light by simulation time', 'Tráfico en las grandes ciudades': 'Traffic in the big cities', 'Lluvia, nieve, niebla y viento': 'Rain, snow, fog and wind',
@@ -161,6 +144,7 @@ for (const b of document.querySelectorAll('#idioma button')) {
 
 const nf0 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const nf3 = new Intl.NumberFormat(LOC, { maximumFractionDigits: 3, minimumFractionDigits: 3 });
 const eur = new Intl.NumberFormat(LOC, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const fDia = new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -173,15 +157,18 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 /* ---------- Estado ---------- */
 let DATA = null, GEO = null, PLAN = null, CMP = null;
-let P = Object.assign({}, M.PARAMS_DEFECTO);
+/** Lo único que se puede cambiar en el panel; el resto son valores fijos del motor (velocidad, palé, costes…). */
+const AJUSTABLES = ['algoritmo', 'trafico', 'meteo', 'incidencias', 'semilla', 'muelles', 'vidaResidual'];
+const paramsFijos = () => Object.assign({}, M.PARAMS_DEFECTO, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v)) });
+let P = paramsFijos();
 try {
   const g = JSON.parse(localStorage.getItem('iadelivery.params') || '{}');
-  // Parámetros de versiones anteriores: solo se recuperan si ya existían los de esta versión
-  if (g.normativa) Object.assign(P, g);
+  for (const k of AJUSTABLES) if (g[k] !== undefined && typeof g[k] === typeof P[k]) P[k] = g[k];
+  // De los vehículos solo se guarda qué tipos se usan
+  if (Array.isArray(g.vehiculos)) for (const v of P.vehiculos) { const o = g.vehiculos.find(x => x.id === v.id); if (o && typeof o.usar === 'boolean') v.usar = o.usar; }
 } catch (e) {}
 // Un algoritmo guardado que ya no se ofrece (versiones anteriores tenían cinco) vuelve al de por defecto
 if (!M.ALGORITMOS[P.algoritmo] || M.ALGORITMOS[P.algoritmo].referencia) P.algoritmo = M.PARAMS_DEFECTO.algoritmo;
-P.vehiculos = M.VEHICULOS.map(b => Object.assign({}, b, (Array.isArray(P.vehiculos) ? P.vehiculos : []).find(v => v.id === b.id) || {}));
 let DATOS_VIVOS = { precios: null, meteo: null };   // precio del gasóleo de hoy y previsión actualizada
 let cortes = [];                                     // carreteras cortadas a mano en el mapa
 let simT = 5, playing = !reduced, speed = 3, follow = false;
@@ -932,25 +919,25 @@ function perdidas(sim) {
 function fichaCamion(id) {
   const c = PLAN.camiones.find(c => c.id === id);
   const km = c.viajes.reduce((s, v) => s + v.sim.km, 0), coste = c.viajes.reduce((s, v) => s + v.coste.total, 0);
-  const veh = c.veh, real = PLAN.P.costes !== 'km';
+  const veh = c.veh;
   return L(`<span class="sign" style="font-size:20px">Vehículo ${esc(id)}</span>
-  <div class="kick" style="margin-top:8px"><b style="color:var(--ink)">${esc(veh.nombre)}</b>. ${esc(veh.modelo)}.${PLAN.P.flota === 'tipos' ? ` Lleva ${veh.pales} palés o ${nf0.format(veh.kg)} kg.` : ''}</div>
+  <div class="kick" style="margin-top:8px"><b style="color:var(--ink)">${esc(veh.nombre)}</b>. ${esc(veh.modelo)}. Lleva ${veh.pales} palés (${veh.m3} m³) o ${nf0.format(veh.kg)} kg.</div>
   <div class="kick" id="fEstado" style="margin-top:4px;color:var(--ink);font-weight:600"></div>
   <div class="prog"><i id="fProg" style="width:0"></i></div>
-  <div class="stats"><div><b>${c.viajes.length}</b><span>${c.viajes.length === 1 ? 'viaje' : 'viajes'}</span></div><div><b>${nf0.format(km)}</b><span>km</span></div><div><b>${eur.format(coste)}</b><span>coste${real ? ' sin el vehículo' : ''}</span></div></div>
+  <div class="stats"><div><b>${c.viajes.length}</b><span>${c.viajes.length === 1 ? 'viaje' : 'viajes'}</span></div><div><b>${nf0.format(km)}</b><span>km</span></div><div><b>${eur.format(coste)}</b><span>coste sin el vehículo</span></div></div>
   <div class="acts"><button class="btn prim" type="button" data-act="seguir">Seguir vehículo</button><button class="btn" type="button" data-act="centrar">Ver ruta completa</button></div>`, `<span class="sign" style="font-size:20px">Vehicle ${esc(id)}</span>
-  <div class="kick" style="margin-top:8px"><b style="color:var(--ink)">${esc(tx(veh.nombre))}</b>. ${esc(tx(veh.modelo))}.${PLAN.P.flota === 'tipos' ? ` Carries ${veh.pales} pallets or ${nf0.format(veh.kg)} kg.` : ''}</div>
+  <div class="kick" style="margin-top:8px"><b style="color:var(--ink)">${esc(tx(veh.nombre))}</b>. ${esc(tx(veh.modelo))}. Carries ${veh.pales} pallets (${veh.m3} m³) or ${nf0.format(veh.kg)} kg.</div>
   <div class="kick" id="fEstado" style="margin-top:4px;color:var(--ink);font-weight:600"></div>
   <div class="prog"><i id="fProg" style="width:0"></i></div>
-  <div class="stats"><div><b>${c.viajes.length}</b><span>${c.viajes.length === 1 ? 'trip' : 'trips'}</span></div><div><b>${nf0.format(km)}</b><span>km</span></div><div><b>${eur.format(coste)}</b><span>cost${real ? ' without the vehicle' : ''}</span></div></div>
+  <div class="stats"><div><b>${c.viajes.length}</b><span>${c.viajes.length === 1 ? 'trip' : 'trips'}</span></div><div><b>${nf0.format(km)}</b><span>km</span></div><div><b>${eur.format(coste)}</b><span>cost without the vehicle</span></div></div>
   <div class="acts"><button class="btn prim" type="button" data-act="seguir">Follow vehicle</button><button class="btn" type="button" data-act="centrar">Show full route</button></div>`) +
   c.viajes.map(v => {
     const cg = v.sim.carga, dif = v.sim.finH - v.plan.finH;
-    const carga = PLAN.P.flota === 'tipos' ? L(`${plural(cg.pales, 'palé', 'palés')} y ${nf0.format(cg.kg)} kg (${nf0.format(v.ocupacion * 100)} % de carga)`, `${plural(cg.pales, 'pallet', 'pallets')} and ${nf0.format(cg.kg)} kg (${nf0.format(v.ocupacion * 100)}% loaded)`) : L(`${nf0.format(cg.u)} uds (${nf0.format(v.ocupacion * 100)} % de carga)`, `${nf0.format(cg.u)} units (${nf0.format(v.ocupacion * 100)}% loaded)`);
+    const carga = L(`${plural(cg.pales, 'palé', 'palés')} (${nf1.format(cg.m3)} m³) y ${nf0.format(cg.kg)} kg (${nf0.format(v.ocupacion * 100)} % de carga)`, `${plural(cg.pales, 'pallet', 'pallets')} (${nf1.format(cg.m3)} m³) and ${nf0.format(cg.kg)} kg (${nf0.format(v.ocupacion * 100)}% loaded)`);
     const cm = v.cargaMuelle?.muelle ? L(` Carga en el muelle ${v.cargaMuelle.muelle} desde ${esc(cuando(v.cargaMuelle.ini))}${v.esperaMuelle ? `; la cola del muelle le retrasa ${esc(horas(v.esperaMuelle))}` : ''}.`, ` Loads at dock ${v.cargaMuelle.muelle} from ${esc(cuando(v.cargaMuelle.ini))}${v.esperaMuelle ? `; the dock queue delays it ${esc(horas(v.esperaMuelle))}` : ''}.`) : '';
     const incs = v.sim.incidencias.map(x => { const inc = PLAN.incidencias.find(i => i.id === x.id); return inc ? `<div class="stop" style="border-top:0;padding:2px 0"><span class="ic inc"></span><div><button class="lk" type="button" data-go="inc:${inc.id}">${esc(TIPO_INC[inc.tipo])}</button> ${esc(tx(inc.lugar))}</div><div class="t">+${esc(horas(x.h))}</div></div>` : ''; }).join('');
     const co = v.coste;
-    const costeTxt = real ? L(`Gasóleo ${eur.format(co.gasoleo + co.frio)} (${nf0.format(co.litros)} L), conductor ${eur.format(co.conductor)}, dietas ${eur.format(co.dietas)}, mantenimiento ${eur.format(co.mantenimiento)}${co.peajes ? `, peajes ${eur.format(co.peajes)}` : ''}. ${nf0.format(co.co2)} kg de CO₂.`, `Diesel ${eur.format(co.gasoleo + co.frio)} (${nf0.format(co.litros)} L), driver ${eur.format(co.conductor)}, allowances ${eur.format(co.dietas)}, maintenance ${eur.format(co.mantenimiento)}${co.peajes ? `, tolls ${eur.format(co.peajes)}` : ''}. ${nf0.format(co.co2)} kg of CO₂.`) : L(`${eur.format(co.total)} a ${nf1.format(PLAN.P.costeKm)} €/km.`, `${eur.format(co.total)} at €${nf1.format(PLAN.P.costeKm)}/km.`);
+    const costeTxt = L(`Gasóleo ${eur.format(co.gasoleo + co.frio)} (${nf0.format(co.litros)} L), conductor ${eur.format(co.conductor)}, dietas ${eur.format(co.dietas)}, mantenimiento ${eur.format(co.mantenimiento)}${co.peajes ? `, peajes ${eur.format(co.peajes)}` : ''}. ${nf0.format(co.co2)} kg de CO₂.`, `Diesel ${eur.format(co.gasoleo + co.frio)} (${nf0.format(co.litros)} L), driver ${eur.format(co.conductor)}, allowances ${eur.format(co.dietas)}, maintenance ${eur.format(co.mantenimiento)}${co.peajes ? `, tolls ${eur.format(co.peajes)}` : ''}. ${nf0.format(co.co2)} kg of CO₂.`);
     return L(`<div class="trip"><h3><span>Viaje ${v.num}</span><span class="st small"><span class="ic ${v.estado}"></span>${ESTADO[v.estado]}</span></h3>
     <div class="meta">Sale ${esc(cuando(v.sim.inicioH))}, vuelve ${esc(cuando(v.sim.finH))}${Math.abs(dif) > 1 / 60 ? ` (${dif > 0 ? esc(horas(dif)) + ' más tarde' : esc(horas(-dif)) + ' antes'} que en el plan)` : ''}. ${carga}, ${nf0.format(v.sim.km)} km${v.sim.kmDesvio ? ` (${nf0.format(v.sim.kmDesvio)} de desvío)` : ''}.${cm} ${esc(perdidas(v.sim))}</div>
     ${paradasConductor(v.sim)}${incs}
@@ -1006,6 +993,17 @@ function fichaProvincia(n) {
   <h3 style="margin-top:14px">Deliveries</h3>${ents.map(e => lineaParada(e, true)).join('')}
   <div class="acts"><button class="btn" type="button" data-act="centrar">Frame the province</button></div>`);
 }
+/** Qué lleva el pedido: unidades y volumen de cada familia de producto (litros por unidad de Supabase) y los palés que ocupa. */
+function tablaProductos(nd) {
+  const fams = DATA.familias, u = nd.fam;
+  if (!fams || !Array.isArray(u)) return '';
+  const filas = fams.map((f, i) => ({ n: f.n, l: f.l, u: u[i] || 0, lt: (u[i] || 0) * f.l })).filter(f => f.u > 0).sort((a, b) => b.lt - a.lt);
+  const tot = filas.reduce((s, f) => s + f.lt, 0), m3p = PLAN.P.m3Pale;
+  return `<table class="prods"><thead><tr><th>${L('Producto', 'Product')}</th><th>${L('Uds', 'Units')}</th><th>${L('L/ud', 'L/unit')}</th><th>${L('Litros', 'Litres')}</th></tr></thead><tbody>` +
+    filas.map(f => `<tr><td>${esc(tx(f.n))}</td><td>${nf0.format(f.u)}</td><td>${nf1.format(f.l)}</td><td>${nf0.format(f.lt)}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td>${L('Total', 'Total')}</td><td>${nf0.format(nd.u)}</td><td></td><td>${nf0.format(tot)}</td></tr></tfoot></table>` +
+    `<div class="small muted">${L(`Litros por unidad de Supabase. ${nf1.format(tot / 1000)} m³ en ${plural(nd.pales, 'palé europeo', 'palés europeos')}: en cada uno caben ${nf1.format(m3p)} m³ de producto.`, `Litres per unit from Supabase. ${nf1.format(tot / 1000)} m³ on ${plural(nd.pales, 'Euro pallet', 'Euro pallets')}: each one holds ${nf1.format(m3p)} m³ of product.`)}</div>`;
+}
 function fichaDestino(id) {
   const d = destList[destIdx.get(id)];
   const i = d.info || {};
@@ -1013,18 +1011,20 @@ function fichaDestino(id) {
   <div class="kick" style="margin-top:8px">${esc(i.dir || '')}${i.cp ? `, ${esc(i.cp)}` : ''}, <button class="lk" type="button" data-go="prov:${esc(d.nodo.prov || '')}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">${esc(d.nodo.prov || '')}</button></div>
   <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'pedido' : 'pedidos'}</span></div><div><b>${nf0.format(d.u)}</b><span>unidades</span></div><div><b>${eur.format(d.imp)}</b><span>importe</span></div></div>
   <div class="small st" id="fDestEst"></div>
-  <div class="small" style="margin-top:4px">${PLAN.P.horarios === 'reales' ? 'Recibe mercancía: ' + esc(M.horarioDe(d.dest).nombre.toLowerCase()) + '.' : 'Recibe a cualquier hora.'}</div>
+  <div class="small" style="margin-top:4px">${'Recibe mercancía: ' + esc(M.horarioDe(d.dest).nombre.toLowerCase()) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Pedido ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'En plazo' : 'Fuera de plazo'}</span></h3>
     <div class="meta">${esc(DATA.clientes?.[e.nodo.cli] || `Cliente ${e.nodo.cli}`)}, ${nf0.format(e.nodo.u)} uds en ${plural(e.nodo.pales, 'palé', 'palés')} (${nf1.format(e.nodo.m3)} m³, ${nf0.format(e.nodo.kg)} kg), ${eur.format(e.nodo.imp || 0)}</div>
+    ${tablaProductos(e.nodo)}
     <div class="stop" style="border-top:0"><span></span><div>Llega en el <button class="lk" type="button" data-go="camion:${e.camion}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">vehículo ${e.camion}</button>, viaje ${e.viaje}${e.retrasoH > 1 / 60 ? `<div class="muted">El plan decía ${esc(cuando(e.llegadaPlanH))}: ${esc(horas(e.retrasoH))} de retraso por incidencias</div>` : ''}</div><div class="t">${esc(cuando(e.llegadaH))}</div></div>
     <div class="stop"><span></span><div>Fecha límite de entrega<div class="muted">caduca ${esc(cuando(e.nodo.caducaH))}</div></div><div class="t">${esc(cuando(e.nodo.limiteH))}<div class="muted">${e.aTiempo ? 'margen ' + esc(horas(e.margenH)) : 'tarde ' + esc(horas(-e.margenH))}</div></div></div>
     <div class="acts"><button class="btn" type="button" data-act="ir" data-h="${(e.llegadaH - 0.3).toFixed(2)}">Ver la llegada</button></div></div>`).join('')}`, `<span class="sign" style="font-size:20px">${esc(d.nodo.ciudad)}</span>
   <div class="kick" style="margin-top:8px">${esc(i.dir || '')}${i.cp ? `, ${esc(i.cp)}` : ''}, <button class="lk" type="button" data-go="prov:${esc(d.nodo.prov || '')}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">${esc(d.nodo.prov || '')}</button></div>
   <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'order' : 'orders'}</span></div><div><b>${nf0.format(d.u)}</b><span>units</span></div><div><b>${eur.format(d.imp)}</b><span>value</span></div></div>
   <div class="small st" id="fDestEst"></div>
-  <div class="small" style="margin-top:4px">${PLAN.P.horarios === 'reales' ? 'Receives goods: ' + esc(tx(M.horarioDe(d.dest).nombre)) + '.' : 'Receives at any time.'}</div>
+  <div class="small" style="margin-top:4px">${'Receives goods: ' + esc(tx(M.horarioDe(d.dest).nombre)) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Order ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'On time' : 'Late'}</span></h3>
     <div class="meta">${esc(DATA.clientes?.[e.nodo.cli] || `Customer ${e.nodo.cli}`)}, ${nf0.format(e.nodo.u)} units in ${plural(e.nodo.pales, 'pallet', 'pallets')} (${nf1.format(e.nodo.m3)} m³, ${nf0.format(e.nodo.kg)} kg), ${eur.format(e.nodo.imp || 0)}</div>
+    ${tablaProductos(e.nodo)}
     <div class="stop" style="border-top:0"><span></span><div>Arrives in <button class="lk" type="button" data-go="camion:${e.camion}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">vehicle ${e.camion}</button>, trip ${e.viaje}${e.retrasoH > 1 / 60 ? `<div class="muted">The plan said ${esc(cuando(e.llegadaPlanH))}: ${esc(horas(e.retrasoH))} late because of incidents</div>` : ''}</div><div class="t">${esc(cuando(e.llegadaH))}</div></div>
     <div class="stop"><span></span><div>Delivery deadline<div class="muted">expires ${esc(cuando(e.nodo.caducaH))}</div></div><div class="t">${esc(cuando(e.nodo.limiteH))}<div class="muted">${e.aTiempo ? 'margin ' + esc(horas(e.margenH)) : 'late ' + esc(horas(-e.margenH))}</div></div></div>
     <div class="acts"><button class="btn" type="button" data-act="ir" data-h="${(e.llegadaH - 0.3).toFixed(2)}">See the arrival</button></div></div>`).join('')}`);
@@ -1131,10 +1131,10 @@ function textoFlota(k) {
 function pintarResumen() {
   const k = PLAN.kpi, d = CMP.directo?.kpi;   // un vehículo por pedido: el punto de partida
   const tarde = k.pedidos - k.aTiempo, tardePlan = k.pedidos - k.aTiempoPlan, porIncid = k.aTiempoPlan - k.aTiempo;
-  const realista = P.flota === 'tipos', flotaTxt = textoFlota(k);
+  const flotaTxt = textoFlota(k);
   const f0 = new Date(Math.min(...DATA.pedidos.map(p => +new Date(p.fecha.replace(' ', 'T')))));
   $('#meta').innerHTML = L(`Pedidos recibidos el <b>${esc(new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(f0))}</b><br>Primeros vehículos listos el <b>${esc(cuando(0))}</b>`, `Orders received on <b>${esc(new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'long', year: 'numeric' }).format(f0))}</b><br>First vehicles ready on <b>${esc(cuando(0))}</b>`);
-  const quien = realista ? flotaTxt + (k.flota === 1 ? L(' basta', ' is enough') : L(' bastan', ' are enough')) : L(`${k.flota} camiones propios bastan`, `${k.flota} own trucks are enough`);
+  const quien = flotaTxt + (k.flota === 1 ? L(' basta', ' is enough') : L(' bastan', ' are enough'));
   $('#titulo').textContent = tardePlan === 0
     ? (porIncid > 0 ? L(`${quien} sobre el papel; con las incidencias, ${porIncid} ${porIncid === 1 ? 'pedido llega' : 'pedidos llegan'} tarde`, `${quien} on paper; with the incidents, ${porIncid} ${porIncid === 1 ? 'order arrives' : 'orders arrive'} late`) : L(`${quien} para servir los ${k.pedidos} pedidos a tiempo`, `${quien} to deliver all ${k.pedidos} orders on time`))
     : tardePlan === k.pedidos ? L(`Ninguno de los ${k.pedidos} pedidos llega antes de su fecha límite`, `None of the ${k.pedidos} orders arrives before its deadline`)
@@ -1142,14 +1142,14 @@ function pintarResumen() {
   $('#subtitulo').textContent = L(`${k.viajes} viajes de ida y vuelta desde Mataró, ${nf0.format(k.km)} km y ${eur.format(k.coste)}. `, `${k.viajes} round trips from Mataró, ${nf0.format(k.km)} km and ${eur.format(k.coste)}. `) + (!d ? '' : L(`Si cada pedido fuera en su propio vehículo, como hoy, harían falta ${d.flota} y ${nf0.format(d.km)} km.`, `If every order went in its own vehicle, as today, they would need ${d.flota} vehicles and ${nf0.format(d.km)} km.`));
   const perd = k.horasTrafico + k.horasMeteo + k.horasIncid;
   $('#kpis').innerHTML = L(`
-    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">${realista ? 'vehículos frigoríficos' : 'camiones en la flota'}</div><div class="d" style="color:var(--ink)">${realista ? esc(flotaTxt) : ''}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} menos que uno por pedido</div>` : ''}</div></div>
+    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">vehículos frigoríficos</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} menos que uno por pedido</div>` : ''}</div></div>
     <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km recorridos</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km de desvíos</div>` : d && 1 - k.km / d.km > 0.005 ? `<div class="d">${nf0.format((1 - k.km / d.km) * 100)} % menos km</div>` : ''}</div>
     <div class="kpi"><div class="v">${eur.format(k.coste)}</div><div class="k">coste del reparto</div><div class="d" style="color:var(--muted)">${eur.format(k.costePedido)} por pedido</div></div>
     <div class="kpi"><div class="v" style="color:${tarde ? 'var(--crit-ink)' : 'var(--good-ink)'}">${k.aTiempo}/${k.pedidos}</div><div class="k">pedidos en plazo</div>${porIncid > 0 ? `<div class="d" style="color:var(--crit-ink)">${porIncid} tarde por incidencias</div>` : ''}</div>
     <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>
     <div class="kpi"><div class="v">${esc(horas(perd))}</div><div class="k">perdidas en atascos, mal tiempo e incidencias</div></div>
     <div class="kpi"><div class="v">${nf1.format(k.co2 / 1000)} t</div><div class="k">de CO₂</div><div class="d" style="color:var(--muted)">${nf0.format(k.litros)} L de gasóleo</div></div>`, `
-    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">${realista ? 'refrigerated vehicles' : 'trucks in the fleet'}</div><div class="d" style="color:var(--ink)">${realista ? esc(flotaTxt) : ''}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} fewer than one per order</div>` : ''}</div></div>
+    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">refrigerated vehicles</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} fewer than one per order</div>` : ''}</div></div>
     <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km driven</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km of detours</div>` : d && 1 - k.km / d.km > 0.005 ? `<div class="d">${nf0.format((1 - k.km / d.km) * 100)}% fewer km</div>` : ''}</div>
     <div class="kpi"><div class="v">${eur.format(k.coste)}</div><div class="k">delivery cost</div><div class="d" style="color:var(--muted)">${eur.format(k.costePedido)} per order</div></div>
     <div class="kpi"><div class="v" style="color:${tarde ? 'var(--crit-ink)' : 'var(--good-ink)'}">${k.aTiempo}/${k.pedidos}</div><div class="k">orders on time</div>${porIncid > 0 ? `<div class="d" style="color:var(--crit-ink)">${porIncid} late because of incidents</div>` : ''}</div>
@@ -1204,15 +1204,11 @@ function pintarResumen() {
 /** Desglose del coste del reparto. */
 function pintarDesglose() {
   const k = PLAN.kpi, D = k.desglose, el = $('#desglose');
-  if (P.costes === 'km') {
-    el.innerHTML = L(`<h3>Coste: ${eur.format(k.coste)}</h3><div class="small muted">${nf0.format(k.km)} km a ${nf1.format(P.costeKm)} €/km constantes, como dice el enunciado. Cambia a costes reales en Ajustes para ver el desglose.</div>`, `<h3>Cost: ${eur.format(k.coste)}</h3><div class="small muted">${nf0.format(k.km)} km at a constant ${nf1.format(P.costeKm)} €/km, as the brief says. Switch to real costs in Settings to see the breakdown.</div>`);
-    return;
-  }
   const filas = [[L('Gasóleo', 'Diesel'), D.gasoleo], [L('Equipo de frío', 'Cooling unit'), D.frio], [L('Conductores', 'Drivers'), D.conductor], [L('Dietas', 'Allowances'), D.dietas], [L('Mantenimiento y neumáticos', 'Maintenance and tyres'), D.mantenimiento], [L('Peajes', 'Tolls'), D.peajes], [L(`Vehículos (${plural(k.dias, 'día', 'días')})`, `Vehicles (${plural(k.dias, 'day', 'days')})`), D.vehiculos]].filter(f => f[1] > 0.5);
   const max = Math.max(...filas.map(f => f[1]));
   const pr = DATOS_VIVOS.precios || DATA.precios;
   el.innerHTML = L(`<h3>Coste del reparto: ${eur.format(k.coste)}</h3>`, `<h3>Delivery cost: ${eur.format(k.coste)}</h3>`) + filas.map(([n, x]) => `<div class="r"><span>${esc(n)}</span><span class="b" style="width:${(x / max * 100).toFixed(0)}%"></span><span class="num">${eur.format(x)}</span></div>`).join('') +
-    L(`<div class="small muted" style="margin-top:6px">Gasóleo a ${nf3.format(P.precioGasoleo)} €/L sin IVA${pr && !P.precioManual ? `: la mediana de ${nf0.format(pr.gasolineras || 0)} gasolineras el ${esc(pr.fecha || '')} (${nf3.format(pr.nacional)} €/L con IVA)` : ''}. Conductor a ${nf0.format(P.sueldoHora)} €/h y ${nf0.format(P.dietaNoche)} € por noche fuera.</div>`, `<div class="small muted" style="margin-top:6px">Diesel at ${nf3.format(P.precioGasoleo)} €/L without VAT${pr && !P.precioManual ? `: the median of ${nf0.format(pr.gasolineras || 0)} petrol stations on ${esc(pr.fecha || '')} (${nf3.format(pr.nacional)} €/L with VAT)` : ''}. Driver at ${nf0.format(P.sueldoHora)} €/h and ${nf0.format(P.dietaNoche)} € per night away.</div>`);
+    L(`<div class="small muted" style="margin-top:6px">Gasóleo a ${nf3.format(P.precioGasoleo)} €/L sin IVA${pr ? `: la mediana de ${nf0.format(pr.gasolineras || 0)} gasolineras el ${esc(pr.fecha || '')} (${nf3.format(pr.nacional)} €/L con IVA)` : ''}. Conductor a ${nf2.format(P.sueldoHora)} €/h y ${nf2.format(P.dietaNoche)} € por noche fuera, según el convenio de transporte de Barcelona.</div>`, `<div class="small muted" style="margin-top:6px">Diesel at €${nf3.format(P.precioGasoleo)}/L without VAT${pr ? `: the median of ${nf0.format(pr.gasolineras || 0)} petrol stations on ${esc(pr.fecha || '')} (€${nf3.format(pr.nacional)}/L with VAT)` : ''}. Driver at €${nf2.format(P.sueldoHora)}/h and €${nf2.format(P.dietaNoche)} per night away, as set by the Barcelona transport collective agreement.</div>`);
 }
 /** Lista de incidencias en carretera, con los botones para cortar una carretera u otra tirada. */
 function pintarIncidencias() {
@@ -1251,55 +1247,49 @@ function pintarNotas() {
   const minc = Math.min(...DATA.pedidos.map(p => p.minc)), fab = Math.max(...DATA.pedidos.map(p => p.fab));
   const cadMin = Math.min(...DATA.pedidos.map(p => p.cad)), cadMax = Math.max(...DATA.pedidos.map(p => p.cad));
   const vehs = Q.vehiculos.filter(v => v.usar);
-  const notaFlota = Q.flota === 'tipos'
-    ? L(`<p>Hay ${vehs.length === 1 ? 'un tipo de vehículo activo' : vehs.length + ' tipos de vehículo activos'}: ${vehs.map(v => `${v.nombre.toLowerCase()} (${v.pales} palés o ${nf0.format(v.kg)} kg, ${nf1.format(v.consumo)} L/100 km en vacío)`).join('; ')}. El volumen de cada producto viene de Supabase (columna volumen_litros); el peso se estima por familia de producto. Cada pedido ocupa entre ${Math.min(...PLAN.esc.nodos.map(x => x.pales))} y ${Math.max(...PLAN.esc.nodos.map(x => x.pales))} palés (${nf1.format(Q.m3Pale)} m³ por palé) y pesa de ${nf1.format(Math.min(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} a ${nf1.format(Math.max(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} t, así que una furgoneta no puede llevar ninguno entero.</p>
-       <p>Las rutas se construyen pensando en cada tamaño de vehículo; a cada ruta se le pone el más barato que la lleva a tiempo, y se queda la alternativa más barata en total (esta vez, la pensada para el ${esc(K.pensadaPara.toLowerCase())}).</p>`, `<p>There ${vehs.length === 1 ? 'is one active vehicle type' : 'are ' + vehs.length + ' active vehicle types'}: ${vehs.map(v => `${tx(v.nombre).toLowerCase()} (${v.pales} pallets or ${nf0.format(v.kg)} kg, ${nf1.format(v.consumo)} L/100 km empty)`).join('; ')}. The volume of each product comes from Supabase (column volumen_litros); the weight is estimated by product family. Each order takes between ${Math.min(...PLAN.esc.nodos.map(x => x.pales))} and ${Math.max(...PLAN.esc.nodos.map(x => x.pales))} pallets (${nf1.format(Q.m3Pale)} m³ per pallet) and weighs ${nf1.format(Math.min(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} to ${nf1.format(Math.max(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} t, so a van cannot carry any order whole.</p>
-       <p>Routes are built for each vehicle size; each route gets the cheapest vehicle that delivers it on time, and the cheapest overall option is kept (this time, the one built for the ${esc(tx(K.pensadaPara).toLowerCase())}).</p>`)
-    : L(`<p>Flota homogénea de ${nf0.format(Q.capacidad)} unidades por camión, como dice el enunciado.</p>`, `<p>Equal fleet of ${nf0.format(Q.capacidad)} units per truck, as the brief says.</p>`);
+  const notaFlota = L(`<p>Hay ${vehs.length === 1 ? 'un tipo de vehículo activo' : vehs.length + ' tipos de vehículo activos'}: ${vehs.map(v => `${v.nombre.toLowerCase()} (${v.pales} palés o ${nf0.format(v.kg)} kg, ${nf1.format(v.consumo)} L/100 km en vacío)`).join('; ')}. El volumen de cada producto viene de Supabase (columna volumen_litros, de 0,3 L un fuet a 2 L una pizza) y la carga va en palés europeos; el peso se estima por familia de producto y cuenta para el peso máximo de cada vehículo. Cada pedido ocupa entre ${Math.min(...PLAN.esc.nodos.map(x => x.pales))} y ${Math.max(...PLAN.esc.nodos.map(x => x.pales))} palés (${nf1.format(Q.m3Pale)} m³ por palé) y pesa de ${nf1.format(Math.min(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} a ${nf1.format(Math.max(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} t, así que una furgoneta no puede llevar ninguno entero.</p>
+       <p>Las rutas se construyen pensando en cada tamaño de vehículo; a cada ruta se le pone el más barato que la lleva a tiempo, y se queda la alternativa más barata en total (esta vez, la pensada para el ${esc(K.pensadaPara.toLowerCase())}).</p>`, `<p>There ${vehs.length === 1 ? 'is one active vehicle type' : 'are ' + vehs.length + ' active vehicle types'}: ${vehs.map(v => `${tx(v.nombre).toLowerCase()} (${v.pales} pallets or ${nf0.format(v.kg)} kg, ${nf1.format(v.consumo)} L/100 km empty)`).join('; ')}. The volume of each product comes from Supabase (column volumen_litros, from 0.3 L for a fuet to 2 L for a pizza) and the load goes on Euro pallets; the weight is estimated by product family and counts towards each vehicle's maximum weight. Each order takes between ${Math.min(...PLAN.esc.nodos.map(x => x.pales))} and ${Math.max(...PLAN.esc.nodos.map(x => x.pales))} pallets (${nf1.format(Q.m3Pale)} m³ per pallet) and weighs ${nf1.format(Math.min(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} to ${nf1.format(Math.max(...PLAN.esc.nodos.map(x => x.kg)) / 1000)} t, so a van cannot carry any order whole.</p>
+       <p>Routes are built for each vehicle size; each route gets the cheapest vehicle that delivers it on time, and the cheapest overall option is kept (this time, the one built for the ${esc(tx(K.pensadaPara).toLowerCase())}).</p>`);
   $('#notasBody').innerHTML = L(`
   <div><h3>Los datos de entrada</h3>
   <p>La base de datos del grupo (Supabase) trae ${nf0.format(n)} pedidos con unas ${nf0.format(Math.round(s.nLineas / n))} líneas cada uno (${nf0.format(s.nLineas)} líneas en total), ${nf0.format(s.nProductos)} productos y ${nf0.format(s.nDestinos)} centros logísticos de ${nf0.format(s.nClientes)} clientes${s.m3 ? `. En total son ${nf0.format(s.m3)} m³ y ${nf0.format(s.kg / 1000)} t de mercancía` : ''}.</p>
   <p>Todos los destinos están en la España peninsular. Portugal y Andorra aparecen en el mapa porque entran en el ámbito de reparto, pero este escenario no tiene pedidos allí.</p></div>
   <div><h3>El problema de la caducidad</h3>
   <p>Con la fórmula del enunciado (fecha del pedido + fabricación + caducidad, el mínimo de todos los productos) los pedidos caducan entre ${cadMin} y ${cadMax} días después de pedirse. Pero cada pedido incluye algún producto que tarda ${fab} días en fabricarse, así que no está completo hasta el día ${fab + 1}: con la fórmula literal todos llegan caducados.</p>
-  <p>Por eso el modelo por defecto supone fabricación sincronizada: la planta programa cada producto para que todo el pedido termine el mismo día, y la vida útil empieza a contar ahí. El producto más perecedero de cada pedido dura ${minc} días; exigimos que llegue con al menos un ${nf0.format(Q.vidaResidual * 100)} % de esa vida por delante (ajustable).</p></div>
+  <p>Por eso el simulador supone fabricación sincronizada: la planta programa cada producto para que todo el pedido termine el mismo día, y la vida útil empieza a contar ahí. El producto más perecedero de cada pedido dura ${minc} días; exigimos que llegue con al menos un ${nf0.format(Q.vidaResidual * 100)} % de esa vida por delante (ajustable).</p></div>
   <div><h3>Cómo se calculan las rutas</h3>
   <p>Cada pedido va entero en un solo vehículo. El algoritmo de ahorros (Clarke-Wright) parte de un viaje por pedido y va uniendo los que más kilómetros ahorran al compartir vehículo, siempre que quepan y lleguen antes de su fecha límite. Después, 2-opt reordena las paradas de cada viaje y se prueban cambios de pedidos entre viajes.</p>
   <p>La IA propia es una red neuronal de atención (como la de los Transformers) entrenada por refuerzo con miles de repartos inventados sobre destinos reales: nadie le enseña rutas buenas, aprende sola porque cada reparto que hace se puntúa con sus km. Aquí construye las rutas destino a destino y cada paso se comprueba con este mismo simulador. Google OR-Tools es el programa profesional de Google para rutas; se resuelve antes en Python con las mismas reglas y aquí se comprueban sus viajes${K.reparados ? ` (con estos ajustes ${K.reparados} ${K.reparados === 1 ? 'viaje se ha tenido que partir' : 'viajes se han tenido que partir'})` : ''}.</p>
   ${notaFlota}
   <p>Por último se reparten los viajes entre vehículos del mismo tipo: uno que vuelve a Mataró puede cargar y hacer otro viaje si los pedidos siguen llegando a tiempo. ${Q.muelles ? `Hay ${Q.muelles} muelles de carga: si se juntan muchas salidas, los vehículos hacen cola${K.esperaMuelles > 0.01 ? ` (esta vez, ${esc(horas(K.esperaMuelles))} de espera en total)` : ''}.` : ''}</p></div>
   <div><h3>Carretera, tráfico y tiempo</h3>
-  <p>${K.fuente === 'carretera' ? 'Distancias reales por carretera con perfil de camión, calculadas con OpenRouteService (los km de acceso desde la carretera hasta cada almacén incluidos).' : `Distancia por carretera estimada como línea recta × ${Q.factorCarretera.toFixed(2).replace('.', ',')}.`} ${K.tiempos !== 'media'
-    ? `El tiempo de cada tramo es el que tarda un camión por esas carreteras según OpenRouteService, sin pasar nunca de ${nf0.format(Q.velMax)} km/h de media: la DGT limita los camiones a 90 km/h en autovía y 80 en carretera convencional. Sale una media real de ${nf0.format(K.velMedia)} km/h.`
-    : `El tiempo sale de dividir los km entre una velocidad media de ${nf0.format(Q.velocidad)} km/h, como pide el enunciado.`}</p>
+  <p>Distancias reales por carretera con perfil de camión, calculadas con OpenRouteService (los km de acceso desde la carretera hasta cada almacén incluidos)${K.fuente !== 'carretera' ? `; los tramos que faltan en la tabla se estiman como línea recta × ${Q.factorCarretera.toFixed(2).replace('.', ',')}` : ''}. Cada tramo va a la velocidad a la que puede ir un camión por esa vía según OpenRouteService (autovía, nacional o travesía), sin pasar nunca de ${nf0.format(Q.velMax)} km/h: la DGT limita los camiones a 90 km/h en autovía y 80 en carretera convencional. Sale una media real de ${nf0.format(K.velMedia)} km/h.</p>
   <p>${Q.trafico === 'no' ? 'El tráfico está desactivado.' : `Hora punta en ${M.AREAS.length} áreas metropolitanas: en pleno pico, cruzar Madrid, Barcelona o Valencia cuesta un 85 % más de tiempo. Picos de 7:30 a 9:30 y de 17:30 a 19:30 en laborables; el viernes, desde las 14:00; domingos y festivos, retenciones de vuelta por la tarde. Calibrado con el TomTom Traffic Index 2025 (Valencia y Barcelona, 41 % de congestión media). Atascos: ${esc(horas(K.horasTrafico))}.`}</p>
   <p>${K.meteo ? `Tiempo: ${esc(K.meteo)}, hora a hora en cada provincia. La lluvia frena entre un 6 y un 25 %, la nieve entre un 35 y un 150 % (cadenas y restricciones a camiones), la niebla densa hasta un 50 % y las rachas fuertes hasta un 40 %. En este plan el tiempo cuesta ${esc(horas(K.horasMeteo))}.` : 'El tiempo meteorológico no se tiene en cuenta.'}</p></div>
   <div><h3>Conductores, clientes y costes</h3>
-  <p>${Q.normativa === 'completa' ? `Reglamento CE 561/2006 completo: pausa de 45 min cada 4,5 h; 9 h de conducción al día, 10 h dos veces por semana; descanso diario de 11 h, reducido a 9 h hasta tres veces; jornada de 13 h (15 h si reduce el descanso) y 56 h a la semana. En este plan: ${K.pausas} pausas, ${K.descansos} descansos (${K.reducidos} reducidos), ${K.extendidos} días de 10 h y ${K.repostajes} repostajes.` : `Pausa de 45 min cada 4,5 h, como máximo ${nf1.format(Q.maxDia)} h de conducción al día y 11 h de descanso.`} El tiempo en atasco cuenta como conducción. Los vehículos salen a las ${Q.horaSalida}:00 del día en que el pedido está listo.</p>
-  <p>${Q.horarios === 'reales' ? `Horarios de recepción: la base de datos no los trae, así que se asigna uno a cada centro (45 % abiertos 24 h; el resto de lunes a sábado, todo el día o solo por la mañana). Si el vehículo llega con el cliente cerrado, espera; una espera larga le sirve al conductor de descanso. Esta vez hay ${K.esperasCliente} esperas.` : 'Todos los clientes reciben a cualquier hora.'}</p>
-  <p>${Q.costes === 'km' ? `Coste constante de ${nf1.format(Q.costeKm)} €/km, como pide el enunciado.` : `Costes reales: gasóleo según la carga (${nf3.format(Q.precioGasoleo)} €/L sin IVA, precio del Ministerio), equipo de frío mientras hay mercancía, conductor a ${nf1.format(Q.sueldoHora)} €/h, ${nf0.format(Q.dietaNoche)} € por noche fuera, mantenimiento por km y el coste fijo de cada vehículo por día (amortización, seguro e impuestos). CO₂: 2,68 kg por litro de gasóleo.`}</p>
+  <p>${`Reglamento CE 561/2006 completo: pausa de 45 min cada 4,5 h; 9 h de conducción al día, 10 h dos veces por semana; descanso diario de 11 h, reducido a 9 h hasta tres veces; jornada de 13 h (15 h si reduce el descanso) y 56 h a la semana. En este plan: ${K.pausas} pausas, ${K.descansos} descansos (${K.reducidos} reducidos), ${K.extendidos} días de 10 h y ${K.repostajes} repostajes.`} El tiempo en atasco cuenta como conducción. Los vehículos salen a las ${Q.horaSalida}:00 del día en que el pedido está listo.</p>
+  <p>${`Horarios de recepción: la base de datos no los trae, así que se asigna uno a cada centro (45 % abiertos 24 h; el resto de lunes a sábado, todo el día o solo por la mañana). Si el vehículo llega con el cliente cerrado, espera; una espera larga le sirve al conductor de descanso. Esta vez hay ${K.esperasCliente} esperas.`}</p>
+  <p>Costes reales y fijos: gasóleo según la carga (${nf3.format(Q.precioGasoleo)} €/L sin IVA, el precio del día que da la API del Ministerio y que se actualiza solo), equipo de frío mientras hay mercancía, conductor a ${nf2.format(Q.sueldoHora)} €/h y ${nf2.format(Q.dietaNoche)} € por noche fuera (convenio de transporte de mercancías de la provincia de Barcelona 2026: salario más la Seguridad Social de la empresa), mantenimiento por km y el coste fijo de cada vehículo por día (amortización, seguro e impuestos). Sin peajes: el plan va por autovías libres. CO₂: 2,68 kg por litro de gasóleo.</p>
   <p>${PLAN.incidencias.length ? `Incidencias: ${PLAN.incidencias.length} que el plan no conocía. Los vehículos salen a su hora y se las encuentran: ${K.aTiempoPlan - K.aTiempo > 0 ? `${K.aTiempoPlan - K.aTiempo} pedidos pasan a llegar tarde` : 'todos los pedidos siguen llegando a tiempo'}.` : 'Sin incidencias imprevistas.'}</p></div>`, `
   <div><h3>Input data</h3>
   <p>The group database (Supabase) has ${nf0.format(n)} orders with about ${nf0.format(Math.round(s.nLineas / n))} lines each (${nf0.format(s.nLineas)} lines in total), ${nf0.format(s.nProductos)} products and ${nf0.format(s.nDestinos)} logistics centres of ${nf0.format(s.nClientes)} customers${s.m3 ? `. In total there are ${nf0.format(s.m3)} m³ and ${nf0.format(s.kg / 1000)} t of goods` : ''}.</p>
   <p>All destinations are in mainland Spain. Portugal and Andorra appear on the map because they are in the delivery area, but this scenario has no orders there.</p></div>
   <div><h3>The expiry problem</h3>
   <p>With the formula of the brief (order date + production + shelf life, the minimum of all products), orders expire between ${cadMin} and ${cadMax} days after they are placed. But every order includes a product that takes ${fab} days to make, so it is not complete until day ${fab + 1}: with the literal formula, every order arrives expired.</p>
-  <p>That is why the default model assumes synchronised production: the plant schedules each product so that the whole order is finished on the same day, and the shelf life starts there. The most perishable product of each order lasts ${minc} days; we require it to arrive with at least ${nf0.format(Q.vidaResidual * 100)}% of that life left (adjustable).</p></div>
+  <p>That is why the simulator assumes synchronised production: the plant schedules each product so that the whole order is finished on the same day, and the shelf life starts there. The most perishable product of each order lasts ${minc} days; we require it to arrive with at least ${nf0.format(Q.vidaResidual * 100)}% of that life left (adjustable).</p></div>
   <div><h3>How the routes are calculated</h3>
   <p>Each order travels whole in one vehicle. The savings algorithm (Clarke-Wright) starts with one trip per order and joins the trips that save the most kilometres by sharing a vehicle, as long as they fit and arrive before their deadline. Then 2-opt reorders the stops of each trip, and moving orders between trips is tested.</p>
   <p>Our own AI is an attention neural network (like the one in Transformers) trained with reinforcement learning on thousands of invented deliveries to real destinations: nobody teaches it good routes; it learns by itself because every delivery it makes is scored by its kilometres. Here it builds the routes stop by stop, and every step is checked with this same simulator. Google OR-Tools is Google's professional routing software; it is solved beforehand in Python with the same rules, and its trips are checked here${K.reparados ? ` (with these settings ${K.reparados} ${K.reparados === 1 ? 'trip had to be split' : 'trips had to be split'})` : ''}.</p>
   ${notaFlota}
   <p>Finally, the trips are shared out among vehicles of the same type: one that returns to Mataró can load and make another trip if the orders still arrive on time. ${Q.muelles ? `There are ${Q.muelles} loading docks: if many departures come together, vehicles queue${K.esperaMuelles > 0.01 ? ` (this time, ${esc(horas(K.esperaMuelles))} of waiting in total)` : ''}.` : ''}</p></div>
   <div><h3>Roads, traffic and weather</h3>
-  <p>${K.fuente === 'carretera' ? 'Real road distances with a truck profile, calculated with OpenRouteService (the access km from the road to each warehouse included).' : `Road distance estimated as straight line × ${Q.factorCarretera.toFixed(2)}.`} ${K.tiempos !== 'media'
-    ? `The time of each leg is what a truck takes on those roads according to OpenRouteService, never above ${nf0.format(Q.velMax)} km/h on average: the DGT limits trucks to 90 km/h on motorways and 80 on ordinary roads. The real average is ${nf0.format(K.velMedia)} km/h.`
-    : `The time comes from dividing the km by an average speed of ${nf0.format(Q.velocidad)} km/h, as the brief asks.`}</p>
+  <p>Real road distances with a truck profile, calculated with OpenRouteService (the access km from the road to each warehouse included)${K.fuente !== 'carretera' ? `; legs missing from the table are estimated as straight line × ${Q.factorCarretera.toFixed(2)}` : ''}. Each leg goes at the speed a truck can drive on that road according to OpenRouteService (motorway, main road or through a town), never above ${nf0.format(Q.velMax)} km/h: the DGT limits trucks to 90 km/h on motorways and 80 on ordinary roads. The real average is ${nf0.format(K.velMedia)} km/h.</p>
   <p>${Q.trafico === 'no' ? 'Traffic is turned off.' : `Rush hour in ${M.AREAS.length} metropolitan areas: at the peak, crossing Madrid, Barcelona or Valencia takes 85% more time. Peaks from 7:30 to 9:30 and from 17:30 to 19:30 on working days; on Friday, from 14:00; on Sundays and holidays, return traffic in the afternoon. Calibrated with the TomTom Traffic Index 2025 (Valencia and Barcelona, 41% average congestion). Traffic jams: ${esc(horas(K.horasTrafico))}.`}</p>
   <p>${K.meteo ? `Weather: ${esc(tx(K.meteo))}, hour by hour in each province. Rain slows trucks down by 6 to 25%, snow by 35 to 150% (chains and truck restrictions), thick fog by up to 50% and strong gusts by up to 40%. In this plan the weather costs ${esc(horas(K.horasMeteo))}.` : 'The weather is not taken into account.'}</p></div>
   <div><h3>Drivers, customers and costs</h3>
-  <p>${Q.normativa === 'completa' ? `Full EU Regulation 561/2006: a 45-min break every 4.5 h; 9 h of driving per day, 10 h twice a week; daily rest of 11 h, reduced to 9 h up to three times; working day of 13 h (15 h if the rest is reduced) and 56 h per week. In this plan: ${K.pausas} breaks, ${K.descansos} rests (${K.reducidos} reduced), ${K.extendidos} days of 10 h and ${K.repostajes} refuelling stops.` : `A 45-min break every 4.5 h, at most ${nf1.format(Q.maxDia)} h of driving per day and 11 h of rest.`} Time in traffic jams counts as driving. Vehicles leave at ${Q.horaSalida}:00 on the day the order is ready.</p>
-  <p>${Q.horarios === 'reales' ? `Opening hours: the database does not have them, so each centre gets one (45% open 24 h; the rest Monday to Saturday, all day or only in the morning). If the vehicle arrives when the customer is closed, it waits; a long wait counts as rest for the driver. This time there are ${K.esperasCliente} waits.` : 'All customers receive at any time.'}</p>
-  <p>${Q.costes === 'km' ? `Constant cost of ${nf1.format(Q.costeKm)} €/km, as the brief asks.` : `Real costs: diesel depending on the load (${nf3.format(Q.precioGasoleo)} €/L without VAT, price from the Ministry), cooling unit while there are goods on board, driver at ${nf1.format(Q.sueldoHora)} €/h, ${nf0.format(Q.dietaNoche)} € per night away, maintenance per km and the fixed cost of each vehicle per day (depreciation, insurance and taxes). CO₂: 2.68 kg per litre of diesel.`}</p>
+  <p>${`Full EU Regulation 561/2006: a 45-min break every 4.5 h; 9 h of driving per day, 10 h twice a week; daily rest of 11 h, reduced to 9 h up to three times; working day of 13 h (15 h if the rest is reduced) and 56 h per week. In this plan: ${K.pausas} breaks, ${K.descansos} rests (${K.reducidos} reduced), ${K.extendidos} days of 10 h and ${K.repostajes} refuelling stops.`} Time in traffic jams counts as driving. Vehicles leave at ${Q.horaSalida}:00 on the day the order is ready.</p>
+  <p>${`Opening hours: the database does not have them, so each centre gets one (45% open 24 h; the rest Monday to Saturday, all day or only in the morning). If the vehicle arrives when the customer is closed, it waits; a long wait counts as rest for the driver. This time there are ${K.esperasCliente} waits.`}</p>
+  <p>Real, fixed costs: diesel depending on the load (€${nf3.format(Q.precioGasoleo)}/L without VAT, today's price from the Ministry API, updated automatically), cooling unit while there are goods on board, driver at €${nf2.format(Q.sueldoHora)}/h and €${nf2.format(Q.dietaNoche)} per night away (Barcelona road freight collective agreement 2026: salary plus the company's Social Security), maintenance per km and the fixed cost of each vehicle per day (depreciation, insurance and taxes). No tolls: the plan uses free motorways. CO₂: 2.68 kg per litre of diesel.</p>
   <p>${PLAN.incidencias.length ? `Incidents: ${PLAN.incidencias.length} that the plan did not know. Vehicles leave on time and find them: ${K.aTiempoPlan - K.aTiempo > 0 ? `${K.aTiempoPlan - K.aTiempo} orders become late` : 'all orders still arrive on time'}.` : 'No unexpected incidents.'}</p></div>`);
 }
 
@@ -1360,66 +1350,45 @@ gsvg.addEventListener('pointermove', e => {
 gsvg.addEventListener('pointerleave', () => { gtip.style.display = 'none'; });
 
 /* ---------- Ajustes ---------- */
-const hayTiempoReal = () => !!DATA?.distancias?.horas && P.distancias !== 'recta';
-const tipos = () => P.flota === 'tipos', reales = () => P.costes !== 'km';
 const AJUSTES = trAjustes([
-  { g: 'Flota', help: 'Un pedido va entero en un solo vehículo, como dice el enunciado.' },
-  { k: 'flota', tipo: 'select', l: 'Tipo de flota', op: [['tipos', 'Por tipos de vehículo: palés, peso y volumen'], ['homogenea', 'Todos iguales, capacidad en unidades (enunciado)']] },
-  { k: 'vehiculos', tipo: 'vehiculos', ver: tipos },
-  { k: 'capacidad', l: 'Capacidad del camión', mi: 10000, ma: 60000, st: 1000, fmt: v => `${nf0.format(v)} uds`, help: 'Un pedido nunca se parte: tiene que caber entero.', ver: () => !tipos() },
-  { k: 'm3Pale', l: 'Mercancía por palé', mi: 1, ma: 2, st: 0.05, fmt: v => `${nf1.format(v)} m³`, help: 'Palé europeo de 1,2 × 0,8 m cargado hasta 1,8 m de alto. El volumen de cada producto viene de Supabase.', ver: tipos },
-  { g: 'Carretera y tiempo' },
-  { k: 'tiempos', tipo: 'select', l: 'Tiempo de viaje', op: [['carretera', 'Real del camión en cada carretera'], ['media', 'Velocidad media fija (enunciado)']], help: 'El real tiene en cuenta si es autovía, nacional o travesía.', off: () => !hayTiempoReal() },
-  { k: 'velMax', l: 'Velocidad máxima del camión', mi: 60, ma: 90, st: 1, fmt: v => `${v} km/h`, help: 'La DGT limita los camiones a 90 km/h en autovía y a 80 en carretera convencional.', ver: () => hayTiempoReal() && P.tiempos === 'carretera' },
-  { k: 'velocidad', l: 'Velocidad media', mi: 50, ma: 90, st: 1, fmt: v => `${v} km/h`, help: 'Todos los tramos a la misma velocidad, como dice el enunciado.', ver: () => !(hayTiempoReal() && P.tiempos === 'carretera') },
+  { g: 'Flota', help: 'Un pedido va entero en un solo vehículo y la carga va en palés europeos. Las medidas y los costes de cada vehículo son fijos: aquí solo eliges qué tipos se usan.' },
+  { k: 'vehiculos', tipo: 'vehiculos' },
+  { g: 'Carretera y tiempo', help: 'Cada tramo va a la velocidad a la que puede ir un camión por esa carretera (OpenRouteService), nunca a más de 90 km/h, el límite de la DGT para camiones.' },
   { k: 'trafico', tipo: 'select', l: 'Tráfico en hora punta', op: [['normal', 'Normal'], ['intenso', 'Intenso'], ['no', 'Sin tráfico']], help: 'Cruzar Madrid, Barcelona, Valencia y otras 19 ciudades cuesta más en hora punta.' },
   { k: 'meteo', tipo: 'select', l: 'Tiempo meteorológico', op: [['prevision', 'Previsión real para esos días'], ['no', 'Sin tener en cuenta el tiempo']], help: () => textoMeteo(), botones: [['Actualizar previsión', () => actualizarMeteo()]] },
   { k: 'incidencias', tipo: 'select', l: 'Incidencias imprevistas', op: [['pocas', 'Pocas (6)'], ['muchas', 'Muchas (16)'], ['no', 'Ninguna']], help: 'Accidentes, retenciones, obras y cortes de carretera que el plan no conocía.', botones: [['Otras incidencias', () => { P.semilla = (P.semilla || 1) + 1; recalcular(); }], ['Cortar una carretera', () => modoCortar(true)]] },
-  { g: 'Conductores' },
-  { k: 'normativa', tipo: 'select', l: 'Normativa de conducción', op: [['completa', 'Reglamento europeo completo (CE 561/2006)'], ['basica', 'Básica: 4,5 h + 45 min y 9 h al día']],
-    help: () => P.normativa === 'completa' ? 'Pausa de 45 min cada 4,5 h; 9 h de conducción al día (10 h dos veces por semana); descanso de 11 h (9 h tres veces); jornada de 13 o 15 h; 56 h a la semana. El tiempo en atasco cuenta como conducción y una espera larga en el cliente sirve de descanso.' : 'Pausa de 45 min cada 4,5 h, como mucho las horas de abajo al día y 11 h de descanso.' },
-  { k: 'maxDia', l: 'Conducción máxima al día', mi: 6, ma: 10, st: 0.5, fmt: v => `${nf1.format(v)} h`, ver: () => P.normativa === 'basica' },
-  { g: 'Almacén y clientes' },
+  { g: 'Conductores', help: 'Reglamento europeo CE 561/2006 completo: pausa de 45 min cada 4,5 h; 9 h de conducción al día (10 h dos veces por semana); descanso de 11 h (9 h tres veces); jornada de 13 o 15 h; 56 h a la semana. El tiempo en atasco cuenta como conducción y una espera larga en el cliente sirve de descanso.' },
+  { g: 'Almacén y clientes', help: 'Descarga: 20 min por parada (atraque, papeles y control de temperatura) y 3 min por palé; cargar en Mataró cuesta 2 min por palé. La base de datos no trae horarios: el 45 % de los centros abre 24 h y el resto de lunes a sábado, todo el día o solo por la mañana. Si el vehículo llega con el cliente cerrado, espera.' },
   { k: 'muelles', l: 'Muelles de carga en Mataró', mi: 0, ma: 12, st: 1, fmt: v => (v ? String(v) : 'sin límite'), help: 'Con pocos, los vehículos hacen cola para cargar y salen más tarde. Se puede cargar desde 6 h antes de la salida.' },
-  { k: 'horarios', tipo: 'select', l: 'Horario de los clientes', op: [['reales', 'Cada cliente recibe en su horario'], ['abiertos', 'Todos reciben a cualquier hora']], help: 'La base de datos no trae horarios: el 45 % de los centros abre 24 h y el resto de lunes a sábado, todo el día o solo por la mañana. Si llega con el cliente cerrado, el conductor espera.' },
-  { k: 'minPale', l: 'Descarga', mi: 1, ma: 8, st: 0.5, fmt: v => `${nf1.format(v)} min por palé`, help: 'Más 20 min por parada: atraque, papeles y control de temperatura. Cargar en Mataró cuesta 2 min por palé.', ver: tipos },
-  { k: 'descarga', l: 'Descarga en cada parada', mi: 0.25, ma: 3, st: 0.25, fmt: v => horas(v), ver: () => !tipos() },
-  { k: 'carga', l: 'Carga entre viajes en Mataró', mi: 0.5, ma: 4, st: 0.5, fmt: v => horas(v), ver: () => !tipos() },
   { g: 'Costes' },
-  { k: 'costes', tipo: 'select', l: 'Cálculo del coste', op: [['reales', 'Real: gasóleo, frío, conductor, dietas, mantenimiento…'], ['km', 'Coste por km constante (enunciado)']] },
-  { k: 'costeKm', l: 'Coste por kilómetro', mi: 0.5, ma: 3, st: 0.05, fmt: v => `${nf1.format(v)} €/km`, ver: () => !reales() },
-  { k: 'precioGasoleo', l: 'Gasóleo, sin IVA', mi: 1, ma: 2.2, st: 0.005, fmt: v => `${nf3.format(v)} €/L`, help: () => textoPrecio(), botones: [['Usar el precio de hoy', () => usarPrecioHoy()]], ver: reales },
-  { k: 'sueldoHora', l: 'Coste del conductor', mi: 12, ma: 40, st: 0.5, fmt: v => `${nf1.format(v)} €/h`, help: 'Salario y Seguridad Social por hora de trabajo (conducción, carga, descarga y esperas).', ver: reales },
-  { k: 'dietaNoche', l: 'Dieta por noche fuera', mi: 0, ma: 120, st: 5, fmt: v => `${nf0.format(v)} €`, ver: reales },
-  { k: 'peajeKm', l: 'Peajes', mi: 0, ma: 0.3, st: 0.01, fmt: v => `${nf1.format(v * 100)} cts/km`, help: 'Desde 2021 casi todas las autopistas de Cataluña y del Mediterráneo son gratis: por defecto se va por autovías libres.', ver: reales },
-  { g: 'Caducidad y distancias' },
-  { k: 'vidaResidual', l: 'Vida útil que debe quedar al entregar', mi: 0, ma: 0.9, st: 0.05, fmt: v => `${nf0.format(v * 100)} %`, help: 'Más alto = plazos más cortos y más vehículos.' },
-  { k: 'modeloCaducidad', tipo: 'select', l: 'Cómo se calcula la caducidad', op: [['sincronizada', 'Fabricación sincronizada'], ['literal', 'Fórmula literal del enunciado']], help: 'Con la fórmula literal ningún pedido llega a tiempo con estos datos (ver notas al final).' },
-  { k: 'distancias', tipo: 'select', l: 'Distancias', op: [['carretera', 'Por carretera real (camión, OpenRouteService)'], ['recta', 'Línea recta × factor de carretera']], off: () => !DATA?.distancias },
-  { k: 'factorCarretera', l: 'Factor de carretera', mi: 1, ma: 1.6, st: 0.01, fmt: v => `× ${v.toFixed(2).replace('.', ',')}`, help: 'Km por carretera frente a km en línea recta.', ver: () => !(DATA?.distancias && P.distancias !== 'recta') }
+  { k: 'costes', tipo: 'info', l: 'Gasóleo', help: () => textoPrecio() },
+  { k: 'convenio', tipo: 'info', l: 'Conductor', help: () => textoConvenio() },
+  { g: 'Caducidad' },
+  { k: 'vidaResidual', l: 'Vida útil que debe quedar al entregar', mi: 0, ma: 0.9, st: 0.05, fmt: v => `${nf0.format(v * 100)} %`, help: 'Más alto = plazos más cortos y más vehículos.' }
 ]);
+/** Sueldo y dietas del conductor: fijos por convenio. */
+function textoConvenio() {
+  return L(`${nf2.format(P.sueldoHora)} €/h y ${nf2.format(P.dietaNoche)} € por noche fuera. Convenio colectivo de transporte de mercancías por carretera y logística de la provincia de Barcelona 2026: 16,35 €/h de salario más la Seguridad Social de la empresa (34,35 %), y la dieta completa nacional. Sin peajes: el plan va por autovías libres.`,
+    `€${nf2.format(P.sueldoHora)}/h and €${nf2.format(P.dietaNoche)} per night away. Barcelona road freight and logistics collective agreement 2026: €16.35/h of salary plus the company's Social Security (34.35%), and the full national allowance. No tolls: the plan uses free motorways.`);
+}
 function htmlAjuste(a) {
   if (a.g) return `<div class="grp"><h3>${esc(a.g)}</h3>${a.help ? `<div class="help">${esc(a.help)}</div>` : ''}</div>`;
   const help = `<span class="help" id="h_${a.k}"></span>`;
   const bot = a.botones ? `<div class="row">${a.botones.map((b, i) => `<button class="btn" type="button" data-bot="${a.k}:${i}">${esc(b[0])}</button>`).join('')}</div>` : '';
   if (a.tipo === 'select') return `<div class="field" id="f_${a.k}"><label for="p_${a.k}">${esc(a.l)}</label><span></span><select id="p_${a.k}">${a.op.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>${help}${bot}</div>`;
+  if (a.tipo === 'info') return `<div class="field" id="f_${a.k}"><label>${esc(a.l)}</label><span></span>${help}</div>`;
   if (a.tipo === 'vehiculos') return L(`<div class="field" id="f_vehiculos"><label>Vehículos disponibles</label><span></span><div class="vtab" id="vtab"></div>
-    <span class="help">Consumo en vacío (con carga gasta más). €/día: amortización, financiación, seguro e impuestos. Cada viaje usa el vehículo más barato que lo lleva a tiempo.</span></div>`, `<div class="field" id="f_vehiculos"><label>Available vehicles</label><span></span><div class="vtab" id="vtab"></div>
-    <span class="help">Consumption when empty (more with load). €/day: depreciation, financing, insurance and taxes. Each trip uses the cheapest vehicle that delivers it on time.</span></div>`);
+    <span class="help">Valores fijos de cada vehículo. Consumo en vacío (con carga gasta más). €/día: amortización, financiación, seguro e impuestos. Cada viaje usa el vehículo más barato que lo lleva a tiempo.</span></div>`, `<div class="field" id="f_vehiculos"><label>Available vehicles</label><span></span><div class="vtab" id="vtab"></div>
+    <span class="help">Fixed values of each vehicle. Consumption when empty (more with load). €/day: depreciation, financing, insurance and taxes. Each trip uses the cheapest vehicle that delivers it on time.</span></div>`);
   return `<div class="field" id="f_${a.k}"><label for="p_${a.k}">${esc(a.l)}</label><output id="o_${a.k}" for="p_${a.k}"></output>
     <input type="range" id="p_${a.k}" min="${a.mi}" max="${a.ma}" step="${a.st}">${help}${bot}</div>`;
 }
 $('#ajustes').innerHTML = AJUSTES.map(htmlAjuste).join('');
 function pintarVehiculos() {
-  const f = [['pales', 1, 40, 1], ['kg', 300, 30000, 50], ['consumo', 5, 50, 0.5], ['fijoDia', 0, 400, 5]];
-  $('#vtab').innerHTML = L(`<span class="h">Usar</span><span class="h">Vehículo</span><span class="h">Palés</span><span class="h">Carga kg</span><span class="h">L/100</span><span class="h">€/día</span>`, `<span class="h">Use</span><span class="h">Vehicle</span><span class="h">Pallets</span><span class="h">Load kg</span><span class="h">L/100</span><span class="h">€/day</span>`) +
+  $('#vtab').innerHTML = L(`<span class="h">Usar</span><span class="h">Vehículo</span><span class="h">Palés</span><span class="h">m³</span><span class="h">Carga kg</span><span class="h">L/100</span><span class="h">€/día</span>`, `<span class="h">Use</span><span class="h">Vehicle</span><span class="h">Pallets</span><span class="h">m³</span><span class="h">Load kg</span><span class="h">L/100</span><span class="h">€/day</span>`) +
     P.vehiculos.map(v => `<input type="checkbox" data-v="${v.id}" data-f="usar" ${v.usar ? 'checked' : ''} aria-label="${L('Usar', 'Use')} ${esc(tx(v.nombre))}">
       <span class="vn" title="${esc(tx(v.nombre))}: ${esc(tx(v.modelo))}">${esc(EN ? tx(v.corto) : v.nombre)}</span>` +
-      f.map(([k, mi, ma, st]) => `<input type="number" data-v="${v.id}" data-f="${k}" value="${v[k]}" min="${mi}" max="${ma}" step="${st}" aria-label="${esc(tx(v.corto))}: ${({ pales: L('palés', 'pallets'), kg: L('carga en kg', 'load in kg'), consumo: L('consumo en L/100 km', 'consumption in L/100 km'), fijoDia: L('coste fijo por día', 'fixed cost per day') })[k]}">`).join('')).join('');
-}
-function modoActual() {
-  for (const [m, o] of Object.entries(M.MODOS)) if (Object.entries(o).every(([k, v]) => P[k] === v)) return m;
-  return null;
+      ['pales', 'm3', 'kg', 'consumo', 'fijoDia'].map(k => `<span class="vv">${nf0.format(v[k])}</span>`).join('')).join('');
 }
 function sincronizarForm() {
   for (const a of AJUSTES) {
@@ -1428,18 +1397,12 @@ function sincronizarForm() {
     f.style.display = a.ver && !a.ver() ? 'none' : '';
     if (a.tipo === 'vehiculos') { pintarVehiculos(); continue; }
     const el = $('#p_' + a.k);
-    el.value = a.k === 'tiempos' && !hayTiempoReal() ? 'media' : P[a.k];
-    el.disabled = !!(a.off && a.off());
+    if (el) el.value = P[a.k];
     if (!a.tipo) $('#o_' + a.k).textContent = a.fmt(+P[a.k]);
     const h = typeof a.help === 'function' ? a.help() : a.help;
     $('#h_' + a.k).textContent = h || '';
   }
   document.querySelectorAll('input[name=algoritmo]').forEach(r => { r.checked = r.value === P.algoritmo; });
-  const m = modoActual();
-  document.querySelectorAll('input[name=modo]').forEach(r => { r.checked = r.value === m; });
-  $('#modoTxt').textContent = m === 'realista' ? L('Vehículos reales, normativa europea completa, tráfico, tiempo, incidencias y costes reales.', 'Real vehicles, full EU driving rules, traffic, weather, incidents and real costs.')
-    : m === 'enunciado' ? L('Camiones iguales, velocidad media fija, sin tráfico ni incidencias y coste por km constante, como dice el enunciado.', 'Equal trucks, fixed average speed, no traffic or incidents and a constant cost per km, as the brief says.')
-    : L('Personalizado: mezcla de los dos modos.', 'Custom: a mix of the two modes.');
 }
 let tRecalc = null;
 $('#ajustes').addEventListener('input', e => {
@@ -1447,7 +1410,6 @@ $('#ajustes').addEventListener('input', e => {
   if (t.type === 'range') {
     const k = t.id.slice(2), a = AJUSTES.find(x => x.k === k);
     P[k] = +t.value; $('#o_' + k).textContent = a.fmt(P[k]);
-    if (k === 'precioGasoleo') P.precioManual = true;
     clearTimeout(tRecalc); tRecalc = setTimeout(recalcular, 260);
   }
 });
@@ -1456,7 +1418,6 @@ $('#ajustes').addEventListener('change', e => {
   if (t.dataset.v) {          // tabla de vehículos
     const v = P.vehiculos.find(x => x.id === t.dataset.v);
     if (t.dataset.f === 'usar') v.usar = t.checked;
-    else if (t.value !== '' && +t.value > 0 || (t.dataset.f === 'fijoDia' && +t.value >= 0)) v[t.dataset.f] = +t.value;
     clearTimeout(tRecalc); tRecalc = setTimeout(recalcular, 200);
     return;
   }
@@ -1468,9 +1429,8 @@ $('#ajustes').addEventListener('click', e => {
   AJUSTES.find(x => x.k === k).botones[+i][1]();
 });
 document.querySelectorAll('input[name=algoritmo]').forEach(r => r.addEventListener('change', () => cambiarAlgoritmo(r.value)));
-document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', () => { Object.assign(P, M.MODOS[r.value]); sincronizarForm(); recalcular(); }));
 $('#bReset').onclick = () => {
-  P = Object.assign({}, M.PARAMS_DEFECTO, { vehiculos: M.VEHICULOS.map(v => Object.assign({}, v)) });
+  P = paramsFijos();
   usarPrecioHoy(true); cortes = []; sincronizarForm(); recalcular();
 };
 $('#fSQL').addEventListener('change', async e => {
@@ -1488,13 +1448,16 @@ $('#fSQL').addEventListener('change', async e => {
 const URL_PRECIOS = 'https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProducto/4';
 function textoPrecio() {
   const pr = DATOS_VIVOS.precios || DATA?.precios;
-  if (!pr) return L('Precio sin IVA: la empresa recupera el IVA del gasóleo.', 'Price without VAT: the company gets the VAT on diesel back.');
-  const hoy = DATOS_VIVOS.precios ? L('de hoy', 'today') : L('guardado', 'saved');
-  return L(`Precio ${hoy}: ${nf3.format(pr.nacional)} €/L con IVA, mediana de ${nf0.format(pr.gasolineras || 0)} gasolineras (Ministerio, ${pr.fecha}). Sin IVA: ${nf3.format(pr.nacional / 1.21)} €/L.${P.precioManual ? ' Ahora usas un precio puesto a mano.' : ''}`, `Price ${hoy}: ${nf3.format(pr.nacional)} €/L with VAT, median of ${nf0.format(pr.gasolineras || 0)} petrol stations (Ministry, ${pr.fecha}). Without VAT: ${nf3.format(pr.nacional / 1.21)} €/L.${P.precioManual ? ' You are now using a price set by hand.' : ''}`);
+  if (!pr) return L(`${nf3.format(P.precioGasoleo)} €/L sin IVA: la empresa recupera el IVA del gasóleo.`, `€${nf3.format(P.precioGasoleo)}/L without VAT: the company gets the VAT on diesel back.`);
+  return DATOS_VIVOS.precios
+    ? L(`${nf3.format(P.precioGasoleo)} €/L sin IVA. Precio de hoy de la API del Ministerio: ${nf3.format(pr.nacional)} €/L con IVA, mediana de ${nf0.format(pr.gasolineras || 0)} gasolineras (${pr.fecha}). Se vuelve a pedir cada 30 min.`,
+      `€${nf3.format(P.precioGasoleo)}/L without VAT. Today's price from the Ministry API: €${nf3.format(pr.nacional)}/L with VAT, median of ${nf0.format(pr.gasolineras || 0)} petrol stations (${pr.fecha}). It is fetched again every 30 min.`)
+    : L(`${nf3.format(P.precioGasoleo)} €/L sin IVA. La API del Ministerio no responde ahora: se usa el último precio guardado, ${nf3.format(pr.nacional)} €/L con IVA (${pr.fecha}). Se vuelve a intentar cada 30 min.`,
+      `€${nf3.format(P.precioGasoleo)}/L without VAT. The Ministry API is not answering now: the last saved price is used, €${nf3.format(pr.nacional)}/L with VAT (${pr.fecha}). It tries again every 30 min.`);
 }
+/** Pone el precio sin IVA a partir del de hoy (o el último guardado). */
 function usarPrecioHoy(silencio) {
   const pr = DATOS_VIVOS.precios || DATA?.precios;
-  P.precioManual = false;
   if (pr) P.precioGasoleo = Math.round(pr.nacional / 1.21 * 1000) / 1000;
   if (!silencio) { sincronizarForm(); recalcular(); }
 }
@@ -1518,9 +1481,11 @@ async function cargarPrecioHoy() {
     const nombreBonito = t => t.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
     DATOS_VIVOS.precios = { fuente: L('Ministerio para la Transición Ecológica', 'Ministry for the Ecological Transition'), fecha: datos.Fecha, nacional: Math.round(mediana(todos) * 1000) / 1000, gasolineras: todos.length,
       provincias: [...por.values()].map(o => ({ id: o.id, nombre: nombreBonito(o.nombre), precio: Math.round(mediana(o.ps) * 1000) / 1000, lat: o.la / o.ps.length, lon: o.lo / o.ps.length, n: o.ps.length })) };
+    const antes = P.precioGasoleo;
     DATA.precios = DATOS_VIVOS.precios;
-    if (!P.precioManual) usarPrecioHoy(true);
-    sincronizarForm(); recalcular();
+    usarPrecioHoy(true);
+    sincronizarForm();
+    if (Math.abs(P.precioGasoleo - antes) > 1e-9) recalcular();
   } catch (e) { console.warn(L('Precio del gasóleo de hoy no disponible; uso el guardado.', 'Today\'s diesel price is not available; using the saved one.'), e.message); }
 }
 function textoMeteo() {
@@ -1607,7 +1572,7 @@ $('#fBuscar').addEventListener('submit', e => {
 
 /** Segundos que tardó OR-Tools (en Python, antes) en la solución que usa este plan. */
 function segORT(plan) {
-  const so = DATA.ortools?.soluciones?.[`${plan.P.flota === 'homogenea' ? 'enunciado' : 'realista'}:${plan.esc.vehRuta.id}`];
+  const so = DATA.ortools?.soluciones?.[`realista:${plan.esc.vehRuta.id}`];
   return so ? so.segundos : null;
 }
 
@@ -1752,7 +1717,7 @@ async function iniciar() {
     if (meteo) d.meteo = meteo;
     if (iaModelo) d.iaModelo = iaModelo;
     if (ortools) d.ortools = ortools;
-    if (precios) { d.precios = precios; if (!P.precioManual) P.precioGasoleo = Math.round(precios.nacional / 1.21 * 1000) / 1000; }
+    if (precios) { d.precios = precios; P.precioGasoleo = Math.round(precios.nacional / 1.21 * 1000) / 1000; }
     CR.precargar(traz, true); CR.cargarLocal();
     DATA = d; GEO = g;
   } catch (e) {
@@ -1761,6 +1726,7 @@ async function iniciar() {
   }
   intentarArrancar();
   cargarPrecioHoy();
+  setInterval(cargarPrecioHoy, 30 * 60e3);   // el precio del gasóleo se actualiza solo
 }
 new MutationObserver(() => dibujarGantt()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => dibujarGantt());

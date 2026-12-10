@@ -202,7 +202,13 @@ button{cursor:pointer}
 .seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .field .row{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .field .row .btn{min-height:36px;padding:4px 10px;font-size:14px}
-.vtab{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) 54px 64px 50px 54px;gap:4px 6px;align-items:center;font-size:13px;margin-top:6px}
+.vtab{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) repeat(5,auto);gap:6px 10px;align-items:center;font-size:13px;margin-top:6px}
+.vtab .vv{text-align:right;font-variant-numeric:tabular-nums}
+.prods{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:13px;font-variant-numeric:tabular-nums}
+.prods th{color:var(--muted);font-weight:500;font-size:12px;text-align:right;padding:3px 4px}
+.prods td{text-align:right;padding:3px 4px;border-top:1px solid var(--line)}
+.prods th:first-child,.prods td:first-child{text-align:left}
+.prods tfoot td{font-weight:600;border-top:1.5px solid var(--border)}
 .vtab .h{color:var(--muted);font-size:12px;text-align:right}
 .vtab .h:nth-child(-n+2){text-align:left}
 .vtab input[type=number]{width:100%;min-height:34px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 4px;text-align:right;font-size:13px}
@@ -356,12 +362,7 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
       <ul class="list" id="lCam"></ul>
     </div>
     <div class="tabp" role="tabpanel" id="p-escenario" aria-labelledby="t-escenario" hidden>
-      <div class="muted small">Cambia un valor y el plan se recalcula al momento.</div>
-      <div class="seg s2" role="radiogroup" aria-label="Modo" style="margin-top:10px" id="modo">
-        <label><input type="radio" name="modo" value="realista">Realista</label>
-        <label><input type="radio" name="modo" value="enunciado">Como el enunciado</label>
-      </div>
-      <div class="muted small" id="modoTxt" style="margin-top:6px"></div>
+      <div class="muted small">Todo es realista: vehículos, carreteras, conductores y costes reales. Cambia un valor y el plan se recalcula al momento.</div>
       <div class="seg s3" role="radiogroup" aria-label="Algoritmo" style="margin-top:10px">
         <label><input type="radio" name="algoritmo" value="ahorros">Ahorros + mejora</label>
         <label><input type="radio" name="algoritmo" value="ia">IA propia (red neuronal)</label>

@@ -1,5 +1,6 @@
 """
 Curva de aprendizaje de la IA como SVG (para la presentación y la documentación).
+  Las de ia/graficos se hicieron con --columna km_real_trailer --cw 37394 --ort 37749 --ancho 860 --alto 580
 Eje x: minutos de entrenamiento. Eje y: km del reparto real (modo realista, tráiler), decisión
 voraz con 64 salidas. Líneas de referencia: Clarke-Wright y Google OR-Tools (km del plan).
   python ia/graficos/curva_svg.py <registro.csv> [registro_especializacion.csv] --cw 37394 --ort 37749 > curva.svg
