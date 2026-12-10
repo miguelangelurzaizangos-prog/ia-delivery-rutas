@@ -23,8 +23,6 @@
      ahorros   → Clarke-Wright + 2-opt + recolocación entre rutas
      ia        → IA propia: red neuronal de atención entrenada por refuerzo (ia-rutas.js)
      ortools   → rutas de Google OR-Tools, resueltas antes en Python (ia/resolver_ortools.py)
-   Y un punto de partida que no se elige como algoritmo:
-     directo   → un vehículo por pedido (lo que hace hoy la subcontrata)
    Funciona igual en el navegador (window.MotorRutas) y en Node (require).
    ========================================================================== */
 (function (root) {
@@ -807,7 +805,7 @@
     return sim;
   }
 
-  /** Marca los pedidos que ni yendo directos llegan a tiempo (p. ej. modelo literal). */
+  /** Marca los pedidos que no llegan a tiempo ni yendo solos en un viaje. */
   function marcarImposibles(esc) {
     let k = 0;
     for (const nd of esc.nodos) {
@@ -816,11 +814,6 @@
       if (sim.llegadas[0] > nd.limiteH + 1e-9) { nd.imposible = true; k++; }
     }
     return k;
-  }
-
-  /* ---------- Punto de partida: un vehículo por pedido ---------- */
-  function rutasDirecto(esc) {
-    return esc.nodos.map(nd => [nd.i]);
   }
 
   /* ---------- Algoritmo 1: Clarke-Wright (ahorros) + mejora local ---------- */
@@ -1147,8 +1140,6 @@
   }
 
   const ALGORITMOS = {
-    // Punto de partida para medir el ahorro; no se ofrece como algoritmo en el dashboard
-    directo: { nombre: 'Un vehículo por pedido', fn: rutasDirecto, referencia: true },
     ahorros: { nombre: 'Ahorros + mejora local', fn: rutasAhorros },
     ia: { nombre: 'IA propia (red neuronal)', fn: rutasIA, necesita: 'iaModelo' },
     ortools: { nombre: 'Google OR-Tools', fn: rutasORTools, necesita: 'ortools' }
@@ -1184,7 +1175,7 @@
     if (alg.necesita && !data[alg.necesita]) return { error: `Faltan los datos de «${alg.nombre}» (web/data/${alg.necesita === 'iaModelo' ? 'ia-modelo' : 'ortools'}.json).`, P };
 
     let mejor = null;
-    const probar = P.algoritmo === 'directo' ? [esc.vehRuta] : alternativas;
+    const probar = alternativas;
     const tAlg = (typeof performance !== 'undefined' ? performance : Date).now();
     for (const V of probar) {
       esc.vehRuta = V;

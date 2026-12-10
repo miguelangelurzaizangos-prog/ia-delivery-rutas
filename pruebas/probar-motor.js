@@ -69,7 +69,7 @@ function comprobar(plan, nombre) {
     'días 10 h', ext, 'ms', k.ms.toFixed(0));
 }
 
-const ALGS = ['ahorros', 'directo'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
+const ALGS = ['ahorros'].concat(data.iaModelo ? ['ia'] : [], data.ortools ? ['ortools'] : []);
 for (const alg of ALGS) comprobar(M.planificar(data, { algoritmo: alg }), alg);
 if (data.iaModelo) {
   comprobar(M.planificar(data, { algoritmo: 'ia', incidencias: 'muchas' }), 'IA, muchas incidencias');

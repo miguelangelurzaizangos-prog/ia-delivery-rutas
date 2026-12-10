@@ -1,28 +1,5 @@
 {
  "realista": {
-  "directo": {
-   "nombre": "Un vehículo por pedido",
-   "flota": 85,
-   "flotaTipos": {
-    "rigido": 85
-   },
-   "viajes": 133,
-   "kmPlan": 184937,
-   "km": 184968,
-   "costePlan": 177308,
-   "coste": 177439,
-   "aTiempoPlan": 129,
-   "aTiempo": 129,
-   "pedidos": 133,
-   "ocupacion": 43.3,
-   "co2": 118631,
-   "dias": 4,
-   "reparados": 0,
-   "msAlgoritmo": 92,
-   "ms": 139,
-   "segundosOffline": null,
-   "vehiculoReferencia": "trailer"
-  },
   "ahorros": {
    "nombre": "Ahorros + mejora local",
    "flota": 22,
@@ -41,8 +18,8 @@
    "co2": 34932,
    "dias": 3,
    "reparados": 0,
-   "msAlgoritmo": 86,
-   "ms": 116,
+   "msAlgoritmo": 167,
+   "ms": 264,
    "segundosOffline": null,
    "vehiculoReferencia": "trailer"
   },
@@ -64,8 +41,8 @@
    "co2": 36944,
    "dias": 3,
    "reparados": 0,
-   "msAlgoritmo": 4136,
-   "ms": 4166,
+   "msAlgoritmo": 4383,
+   "ms": 4454,
    "segundosOffline": null,
    "vehiculoReferencia": "trailer"
   },
@@ -87,8 +64,8 @@
    "co2": 35650,
    "dias": 3,
    "reparados": 1,
-   "msAlgoritmo": 25,
-   "ms": 38,
+   "msAlgoritmo": 88,
+   "ms": 118,
    "segundosOffline": 360,
    "vehiculoReferencia": "trailer"
   },
@@ -110,8 +87,8 @@
    "co2": 35713,
    "dias": 3,
    "reparados": 0,
-   "msAlgoritmo": 2135,
-   "ms": 2148,
+   "msAlgoritmo": 2179,
+   "ms": 2206,
    "segundosOffline": null,
    "vehiculoReferencia": "trailer"
   }
@@ -175,7 +152,7 @@
     "kmPlan": 96694,
     "aTiempoPlan": 133,
     "pedidos": 133,
-    "ms": 33
+    "ms": 26
    },
    "ia": {
     "flota": 48,
@@ -183,7 +160,7 @@
     "kmPlan": 96134,
     "aTiempoPlan": 133,
     "pedidos": 133,
-    "ms": 2820
+    "ms": 2053
    }
   },
   {
@@ -202,7 +179,7 @@
     "kmPlan": 20729,
     "aTiempoPlan": 67,
     "pedidos": 67,
-    "ms": 2269
+    "ms": 1691
    }
   },
   {
@@ -213,7 +190,7 @@
     "kmPlan": 37801,
     "aTiempoPlan": 133,
     "pedidos": 133,
-    "ms": 40
+    "ms": 54
    },
    "ia": {
     "flota": 25,
@@ -221,7 +198,7 @@
     "kmPlan": 40446,
     "aTiempoPlan": 133,
     "pedidos": 133,
-    "ms": 4061
+    "ms": 4495
    }
   },
   {
@@ -232,7 +209,7 @@
     "kmPlan": 37394,
     "aTiempoPlan": 128,
     "pedidos": 133,
-    "ms": 56
+    "ms": 65
    },
    "ia": {
     "flota": 23,
@@ -240,7 +217,7 @@
     "kmPlan": 39059,
     "aTiempoPlan": 129,
     "pedidos": 133,
-    "ms": 4286
+    "ms": 4419
    }
   }
  ]

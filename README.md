@@ -100,9 +100,7 @@ python pruebas/probar-ia.py                                    # la red da las m
 ## Algoritmos
 
 El problema es de rutas de vehículos con capacidad y plazos (VRP). Se resuelve de tres formas,
-y las tres pasan por el mismo simulador, así que la comparación es justa. Un vehículo por pedido
-(lo que hace hoy la subcontrata) se calcula siempre como punto de partida, pero no se elige como
-algoritmo:
+y las tres pasan por el mismo simulador, así que la comparación es justa:
 
 | Algoritmo | Tipo | Idea |
 |---|---|---|
@@ -155,7 +153,6 @@ plan, antes de las incidencias (`node ia/comparar.js`):
 | Google OR-Tools | 23 | 23 | 37.749 | +0.9 % | 51.542 € | 133/133 | 360 s (Python) |
 | IA propia (red neuronal) | 23 | 23 | 39.059 | +4.5 % | 52.787 € | 133/133 | 4.1 s |
 | IA + mejora local (híbrido) | 23 | 23 | 38.079 | +1.8 % | 51.852 € | 133/133 | 2.1 s |
-| Un vehículo por pedido | 85 | 133 | 184.937 | +394.6 % | 177.308 € | 129/133 | 0.1 s |
 
 **Incertidumbre** (10 tiradas de incidencias "muchas"): pedidos tarde de media
 

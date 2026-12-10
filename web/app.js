@@ -35,7 +35,7 @@ const TX = {
   '19 t, 18 palés (tipo Iveco Eurocargo o Renault D)': '19 t, 18 pallets (like an Iveco Eurocargo or Renault D)',
   '40 t: tractora + semirremolque frigorífico de 13,6 m (tipo Volvo FH + Schmitz S.KO Cool)': '40 t: tractor + 13.6 m refrigerated semi-trailer (like a Volvo FH + Schmitz S.KO Cool)',
   'Flota homogénea: todos iguales, capacidad en unidades': 'Equal fleet: all the same, capacity in units',
-  'Un vehículo por pedido': 'One vehicle per order', 'Ahorros + mejora local': 'Savings + local search (Clarke-Wright)', 'IA propia (red neuronal)': 'Our own AI (neural network)', 'Google OR-Tools': 'Google OR-Tools',
+  'Ahorros + mejora local': 'Savings + local search (Clarke-Wright)', 'IA propia (red neuronal)': 'Our own AI (neural network)', 'Google OR-Tools': 'Google OR-Tools',
   'Accidente entre dos turismos': 'Accident between two cars', 'Choque por alcance en el carril derecho': 'Rear-end crash in the right lane', 'Camión averiado ocupando un carril': 'Broken-down truck blocking a lane', 'Salida de vía de un turismo': 'A car went off the road',
   'Retención por exceso de vehículos': 'Queue because of heavy traffic', 'Tráfico lento por un vehículo averiado': 'Slow traffic because of a broken-down vehicle', 'Retención por un control de la Guardia Civil': 'Queue at a Guardia Civil checkpoint', 'Retención por un accidente en el sentido contrario': 'Queue because of an accident in the other direction',
   'Obras: un carril cortado': 'Road works: one lane closed', 'Obras de asfaltado con paso alternativo': 'Resurfacing works with alternating traffic', 'Obras en un puente: velocidad limitada a 60 km/h': 'Works on a bridge: speed limited to 60 km/h',
@@ -168,7 +168,7 @@ try {
   if (Array.isArray(g.vehiculos)) for (const v of P.vehiculos) { const o = g.vehiculos.find(x => x.id === v.id); if (o && typeof o.usar === 'boolean') v.usar = o.usar; }
 } catch (e) {}
 // Un algoritmo guardado que ya no se ofrece (versiones anteriores tenían cinco) vuelve al de por defecto
-if (!M.ALGORITMOS[P.algoritmo] || M.ALGORITMOS[P.algoritmo].referencia) P.algoritmo = M.PARAMS_DEFECTO.algoritmo;
+if (!M.ALGORITMOS[P.algoritmo]) P.algoritmo = M.PARAMS_DEFECTO.algoritmo;
 let DATOS_VIVOS = { precios: null, meteo: null };   // precio del gasóleo de hoy y previsión actualizada
 let cortes = [];                                     // carreteras cortadas a mano en el mapa
 let simT = 5, playing = !reduced, speed = 3, follow = false;
@@ -1129,7 +1129,7 @@ function textoFlota(k) {
   return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0];
 }
 function pintarResumen() {
-  const k = PLAN.kpi, d = CMP.directo?.kpi;   // un vehículo por pedido: el punto de partida
+  const k = PLAN.kpi;
   const tarde = k.pedidos - k.aTiempo, tardePlan = k.pedidos - k.aTiempoPlan, porIncid = k.aTiempoPlan - k.aTiempo;
   const flotaTxt = textoFlota(k);
   const f0 = new Date(Math.min(...DATA.pedidos.map(p => +new Date(p.fecha.replace(' ', 'T')))));
@@ -1139,18 +1139,18 @@ function pintarResumen() {
     ? (porIncid > 0 ? L(`${quien} sobre el papel; con las incidencias, ${porIncid} ${porIncid === 1 ? 'pedido llega' : 'pedidos llegan'} tarde`, `${quien} on paper; with the incidents, ${porIncid} ${porIncid === 1 ? 'order arrives' : 'orders arrive'} late`) : L(`${quien} para servir los ${k.pedidos} pedidos a tiempo`, `${quien} to deliver all ${k.pedidos} orders on time`))
     : tardePlan === k.pedidos ? L(`Ninguno de los ${k.pedidos} pedidos llega antes de su fecha límite`, `None of the ${k.pedidos} orders arrives before its deadline`)
     : L(`${k.flota} vehículos, pero ${tarde} de ${k.pedidos} pedidos llegan fuera de plazo`, `${k.flota} vehicles, but ${tarde} of ${k.pedidos} orders arrive late`);
-  $('#subtitulo').textContent = L(`${k.viajes} viajes de ida y vuelta desde Mataró, ${nf0.format(k.km)} km y ${eur.format(k.coste)}. `, `${k.viajes} round trips from Mataró, ${nf0.format(k.km)} km and ${eur.format(k.coste)}. `) + (!d ? '' : L(`Si cada pedido fuera en su propio vehículo, como hoy, harían falta ${d.flota} y ${nf0.format(d.km)} km.`, `If every order went in its own vehicle, as today, they would need ${d.flota} vehicles and ${nf0.format(d.km)} km.`));
+  $('#subtitulo').textContent = L(`${k.viajes} viajes de ida y vuelta desde Mataró, ${nf0.format(k.km)} km y ${eur.format(k.coste)}. `, `${k.viajes} round trips from Mataró, ${nf0.format(k.km)} km and ${eur.format(k.coste)}. `);
   const perd = k.horasTrafico + k.horasMeteo + k.horasIncid;
   $('#kpis').innerHTML = L(`
-    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">vehículos frigoríficos</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} menos que uno por pedido</div>` : ''}</div></div>
-    <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km recorridos</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km de desvíos</div>` : d && 1 - k.km / d.km > 0.005 ? `<div class="d">${nf0.format((1 - k.km / d.km) * 100)} % menos km</div>` : ''}</div>
+    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">vehículos frigoríficos</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div></div></div>
+    <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km recorridos</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km de desvíos</div>` : ''}</div>
     <div class="kpi"><div class="v">${eur.format(k.coste)}</div><div class="k">coste del reparto</div><div class="d" style="color:var(--muted)">${eur.format(k.costePedido)} por pedido</div></div>
     <div class="kpi"><div class="v" style="color:${tarde ? 'var(--crit-ink)' : 'var(--good-ink)'}">${k.aTiempo}/${k.pedidos}</div><div class="k">pedidos en plazo</div>${porIncid > 0 ? `<div class="d" style="color:var(--crit-ink)">${porIncid} tarde por incidencias</div>` : ''}</div>
     <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)} %</div><div class="k">carga media por viaje</div></div>
     <div class="kpi"><div class="v">${esc(horas(perd))}</div><div class="k">perdidas en atascos, mal tiempo e incidencias</div></div>
     <div class="kpi"><div class="v">${nf1.format(k.co2 / 1000)} t</div><div class="k">de CO₂</div><div class="d" style="color:var(--muted)">${nf0.format(k.litros)} L de gasóleo</div></div>`, `
-    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">refrigerated vehicles</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div>${d && d.flota - k.flota > 0 ? `<div class="d">${d.flota - k.flota} fewer than one per order</div>` : ''}</div></div>
-    <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km driven</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km of detours</div>` : d && 1 - k.km / d.km > 0.005 ? `<div class="d">${nf0.format((1 - k.km / d.km) * 100)}% fewer km</div>` : ''}</div>
+    <div class="kpi big"><div class="v">${k.flota}</div><div><div class="k">refrigerated vehicles</div><div class="d" style="color:var(--ink)">${esc(flotaTxt)}</div></div></div>
+    <div class="kpi"><div class="v">${nf0.format(k.km)}</div><div class="k">km driven</div>${k.kmDesvio >= 1 ? `<div class="d" style="color:var(--crit-ink)">${nf0.format(k.kmDesvio)} km of detours</div>` : ''}</div>
     <div class="kpi"><div class="v">${eur.format(k.coste)}</div><div class="k">delivery cost</div><div class="d" style="color:var(--muted)">${eur.format(k.costePedido)} per order</div></div>
     <div class="kpi"><div class="v" style="color:${tarde ? 'var(--crit-ink)' : 'var(--good-ink)'}">${k.aTiempo}/${k.pedidos}</div><div class="k">orders on time</div>${porIncid > 0 ? `<div class="d" style="color:var(--crit-ink)">${porIncid} late because of incidents</div>` : ''}</div>
     <div class="kpi"><div class="v">${nf0.format(k.ocupacion * 100)}%</div><div class="k">average load per trip</div></div>
@@ -1584,7 +1584,7 @@ function recalcular() {
   const plan = M.planificar(datos, P);
   if (plan.error) { mostrarError(plan.error); return; }
   mostrarError('');
-  // Los otros algoritmos (y el punto de partida, un vehículo por pedido) se calculan justo después,
+  // Los otros algoritmos se calculan justo después,
   // para que el mapa responda enseguida
   CMP = { [P.algoritmo]: plan };
   const gen = ++genPlan;

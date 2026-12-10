@@ -1,7 +1,6 @@
 /**
  * Comparación justa de todos los métodos con el MISMO simulador y los mismos 133 pedidos:
- * Clarke-Wright + mejora local, IA propia y Google OR-Tools, más un vehículo por pedido como
- * punto de partida (el simulador solo tiene el modo realista).
+ * Clarke-Wright + mejora local, IA propia y Google OR-Tools (el simulador solo tiene el modo realista).
  *
  *   node ia/comparar.js            → tabla en pantalla + ia/resultados/comparacion.json
  *   node ia/comparar.js --rapido   → la IA con menos salidas (para probar)

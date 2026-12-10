@@ -4,7 +4,7 @@ const data = require('../web/data/pedidos.json');
 data.distancias = require('../web/data/distancias.json');
 const assert = require('assert');
 const fila = (nombre, p) => { const k = p.kpi; console.log(nombre.padEnd(34), String(k.flota).padStart(3), 'camiones', String(k.viajes).padStart(4), 'viajes', Math.round(k.km).toLocaleString('es-ES').padStart(8), 'km', Math.round(k.coste).toLocaleString('es-ES').padStart(8), '€', `${k.aTiempo}/${k.pedidos}`, 'en plazo', 'fuente=' + k.fuente, Math.round(k.ms) + 'ms'); };
-for (const alg of ['ahorros', 'directo']) {
+for (const alg of ['ahorros']) {
   // Sin la tabla de OpenRouteService, el motor usa línea recta × 1,25 (lo que haría con un destino nuevo)
   const r = M.planificar(Object.assign({}, data, { distancias: null }), { algoritmo: alg });
   const c = M.planificar(data, { algoritmo: alg });
