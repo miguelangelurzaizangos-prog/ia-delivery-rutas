@@ -1004,6 +1004,27 @@ function tablaProductos(nd) {
     `</tbody><tfoot><tr><td>${L('Total', 'Total')}</td><td>${nf0.format(nd.u)}</td><td></td><td>${nf0.format(tot)}</td></tr></tfoot></table>` +
     `<div class="small muted">${L(`Litros por unidad de Supabase. ${nf1.format(tot / 1000)} m³ en ${plural(nd.pales, 'palé europeo', 'palés europeos')}: en cada uno caben ${nf1.format(m3p)} m³ de producto.`, `Litres per unit from Supabase. ${nf1.format(tot / 1000)} m³ on ${plural(nd.pales, 'Euro pallet', 'Euro pallets')}: each one holds ${nf1.format(m3p)} m³ of product.`)}</div>`;
 }
+/** Horas de viaje del pedido: desde que sale de Mataró hasta que llega, y el viaje entero. */
+function viajePedido(e) {
+  if (e.salidaH == null) return '';
+  const hm = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+  return `<div style="font-weight:700;margin-top:12px">${L('Horas de viaje', 'Travel time')}</div>
+  <div class="stats"><div><b style="font-size:15px;white-space:nowrap">${esc(hm(e.llegadaH - e.salidaH))}</b><span>${L('desde Mataró hasta aquí', 'from Mataró to here')}</span></div><div><b style="font-size:15px;white-space:nowrap">${esc(hm(e.vueltaH - e.salidaH))}</b><span>${L('viaje completo, ida y vuelta', 'whole round trip')}</span></div><div><b style="font-size:15px;white-space:nowrap">${esc(hm(e.conduccionViajeH))}</b><span>${L('al volante en todo el viaje', 'driving in the whole trip')}</span></div></div>
+  <div class="small muted">${L(`Sale de Mataró el ${esc(cuando(e.salidaH))}, es la parada ${e.paradaNum} de ${e.paradasViaje} y vuelve el ${esc(cuando(e.vueltaH))}. El resto del tiempo son pausas, descansos, repostajes, cargas y descargas y esperas.`, `Leaves Mataró ${esc(cuando(e.salidaH))}, is stop ${e.paradaNum} of ${e.paradasViaje} and gets back ${esc(cuando(e.vueltaH))}. The rest of the time is breaks, rests, refuelling, loading and unloading, and waiting.`)}</div>`;
+}
+/** Coste de llevar un pedido, con el mismo desglose que el coste del reparto. */
+function costePedido(e) {
+  const c = e.coste; if (!c) return '';
+  const filas = [[L('Gasóleo', 'Diesel'), c.gasoleo], [L('Equipo de frío', 'Cooling unit'), c.frio], [L('Conductores', 'Drivers'), c.conductor], [L('Dietas', 'Allowances'), c.dietas], [L('Mantenimiento y neumáticos', 'Maintenance and tyres'), c.mantenimiento], [L('Peajes', 'Tolls'), c.peajes], [L('Vehículo (parte de sus días)', 'Vehicle (share of its days)'), c.vehiculos]].filter(f => f[1] > 0.005);
+  const max = Math.max(...filas.map(f => f[1]));
+  const pct = new Intl.NumberFormat(L('es-ES', 'en-GB'), { style: 'percent', maximumFractionDigits: 1 });
+  const imp = e.nodo.imp ? c.total / e.nodo.imp : 0;
+  return `<div class="desg" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">${L('Coste de este pedido', 'Cost of this order')}: ${eur.format(c.total)}</div>` +
+    filas.map(([n, x]) => `<div class="r"><span>${esc(n)}</span><span class="b" style="width:${(x / max * 100).toFixed(0)}%"></span><span class="num">${eur.format(x)}</span></div>`).join('') +
+    `<div class="small muted" style="margin-top:6px">${L(
+      `Lo que le toca del viaje ${e.viaje} del vehículo ${e.camion}: ${nf0.format(e.nodo.pales)} de ${nf0.format(c.palesViaje)} palés (${pct.format(c.parte)}). Es el ${pct.format(imp)} del importe del pedido.`,
+      `Its share of trip ${e.viaje} of vehicle ${e.camion}: ${nf0.format(e.nodo.pales)} of ${nf0.format(c.palesViaje)} pallets (${pct.format(c.parte)}). That is ${pct.format(imp)} of the order's value.`)}</div></div>`;
+}
 function fichaDestino(id) {
   const d = destList[destIdx.get(id)];
   const i = d.info || {};
@@ -1014,6 +1035,8 @@ function fichaDestino(id) {
   <div class="small" style="margin-top:4px">${'Recibe mercancía: ' + esc(M.horarioDe(d.dest).nombre.toLowerCase()) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Pedido ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'En plazo' : 'Fuera de plazo'}</span></h3>
     <div class="meta">${esc(DATA.clientes?.[e.nodo.cli] || `Cliente ${e.nodo.cli}`)}, ${nf0.format(e.nodo.u)} uds en ${plural(e.nodo.pales, 'palé', 'palés')} (${nf1.format(e.nodo.m3)} m³, ${nf0.format(e.nodo.kg)} kg), ${eur.format(e.nodo.imp || 0)}</div>
+    ${viajePedido(e)}
+    ${costePedido(e)}
     ${tablaProductos(e.nodo)}
     <div class="stop" style="border-top:0"><span></span><div>Llega en el <button class="lk" type="button" data-go="camion:${e.camion}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">vehículo ${e.camion}</button>, viaje ${e.viaje}${e.retrasoH > 1 / 60 ? `<div class="muted">El plan decía ${esc(cuando(e.llegadaPlanH))}: ${esc(horas(e.retrasoH))} de retraso por incidencias</div>` : ''}</div><div class="t">${esc(cuando(e.llegadaH))}</div></div>
     <div class="stop"><span></span><div>Fecha límite de entrega<div class="muted">caduca ${esc(cuando(e.nodo.caducaH))}</div></div><div class="t">${esc(cuando(e.nodo.limiteH))}<div class="muted">${e.aTiempo ? 'margen ' + esc(horas(e.margenH)) : 'tarde ' + esc(horas(-e.margenH))}</div></div></div>
@@ -1024,6 +1047,8 @@ function fichaDestino(id) {
   <div class="small" style="margin-top:4px">${'Receives goods: ' + esc(tx(M.horarioDe(d.dest).nombre)) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Order ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'On time' : 'Late'}</span></h3>
     <div class="meta">${esc(DATA.clientes?.[e.nodo.cli] || `Customer ${e.nodo.cli}`)}, ${nf0.format(e.nodo.u)} units in ${plural(e.nodo.pales, 'pallet', 'pallets')} (${nf1.format(e.nodo.m3)} m³, ${nf0.format(e.nodo.kg)} kg), ${eur.format(e.nodo.imp || 0)}</div>
+    ${viajePedido(e)}
+    ${costePedido(e)}
     ${tablaProductos(e.nodo)}
     <div class="stop" style="border-top:0"><span></span><div>Arrives in <button class="lk" type="button" data-go="camion:${e.camion}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">vehicle ${e.camion}</button>, trip ${e.viaje}${e.retrasoH > 1 / 60 ? `<div class="muted">The plan said ${esc(cuando(e.llegadaPlanH))}: ${esc(horas(e.retrasoH))} late because of incidents</div>` : ''}</div><div class="t">${esc(cuando(e.llegadaH))}</div></div>
     <div class="stop"><span></span><div>Delivery deadline<div class="muted">expires ${esc(cuando(e.nodo.caducaH))}</div></div><div class="t">${esc(cuando(e.nodo.limiteH))}<div class="muted">${e.aTiempo ? 'margin ' + esc(horas(e.margenH)) : 'late ' + esc(horas(-e.margenH))}</div></div></div>
