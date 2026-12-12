@@ -1210,7 +1210,8 @@
         const llegada = v.sim.llegadas[k], llegadaPlan = v.plan.llegadas[k];
         const margen = nd.limiteH - llegada;
         const e = { nodo: nd, llegadaH: llegada, llegadaPlanH: llegadaPlan, margenH: margen, aTiempo: margen >= -1e-9,
-          aTiempoPlan: nd.limiteH - llegadaPlan >= -1e-9, retrasoH: llegada - llegadaPlan, viaje: v.num, camion: v.camion };
+          aTiempoPlan: nd.limiteH - llegadaPlan >= -1e-9, retrasoH: llegada - llegadaPlan, viaje: v.num, camion: v.camion,
+          salidaH: v.sim.inicioH, vueltaH: v.sim.finH, conduccionViajeH: v.sim.horasConduccion, paradaNum: k + 1, paradasViaje: v.ruta.length };
         entregas.push(e);
         return e;
       });
@@ -1235,6 +1236,23 @@
     for (const v of viajes) for (const k of Object.keys(desglose)) if (v.coste[k]) desglose[k] += v.coste[k];
     for (const c of camiones) desglose.vehiculos += c.veh.fijoDia * dias;
     const coste = Object.values(desglose).reduce((s, x) => s + x, 0);
+    // Coste de cada pedido: los gastos de su viaje según los palés que ocupa en él, y el coste fijo
+    // del vehículo según los palés que lleva en todos sus viajes. La suma de los pedidos da el total.
+    const CLAVES = ['gasoleo', 'frio', 'conductor', 'dietas', 'mantenimiento', 'peajes'];
+    for (const c of camiones) {
+      const palesCamion = c.viajes.reduce((s, v) => s + v.ruta.reduce((t, i) => t + esc.nodos[i].pales, 0), 0);
+      const fijo = c.veh.fijoDia * dias;
+      for (const v of c.viajes) {
+        const palesViaje = v.ruta.reduce((t, i) => t + esc.nodos[i].pales, 0);
+        for (const e of v.paradas) {
+          const parte = e.nodo.pales / palesViaje;
+          const cp = { parte, palesViaje, vehiculos: fijo * e.nodo.pales / palesCamion };
+          for (const k of CLAVES) cp[k] = (v.coste[k] || 0) * parte;
+          cp.total = CLAVES.reduce((s, k) => s + cp[k], cp.vehiculos);
+          e.coste = cp;
+        }
+      }
+    }
     const costePlan = suma(v => v.costePlan.total) + desglose.vehiculos;
     const flotaTipos = {};
     for (const c of camiones) flotaTipos[c.veh.id] = (flotaTipos[c.veh.id] || 0) + 1;
