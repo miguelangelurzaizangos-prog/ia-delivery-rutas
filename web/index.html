@@ -148,6 +148,7 @@ button{cursor:pointer}
 .kpi .k{font-size:14px;color:var(--muted)}
 .kpi .d{font-size:13px;color:var(--good-ink);font-weight:600}
 .buscar{display:flex;gap:6px;margin-top:14px}
+.dock>.buscar{margin:0;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
 .buscar input,.filtro input{flex:1;min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
 .mini{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .mini .r{display:grid;grid-template-columns:minmax(0,1fr) 46px 74px;gap:8px;align-items:center;font-size:14px;padding:4px 0}
@@ -209,6 +210,8 @@ button{cursor:pointer}
 .prods td{text-align:right;padding:3px 4px;border-top:1px solid var(--line)}
 .prods th:first-child,.prods td:first-child{text-align:left}
 .prods tfoot td{font-weight:600;border-top:1.5px solid var(--border)}
+.prodw:not(.abierta) tr.mas,.prodw:not(.abierta) .abierto,.prodw.abierta .cerrado{display:none}
+.prods-mas{display:inline-block;margin:2px 0 6px}
 .vtab .h{color:var(--muted);font-size:12px;text-align:right}
 .vtab .h:nth-child(-n+2){text-align:left}
 .vtab input[type=number]{width:100%;min-height:34px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:2px 4px;text-align:right;font-size:13px}
@@ -328,13 +331,13 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
       <button role="tab" id="t-camiones" aria-controls="p-camiones" aria-selected="false">Vehículos</button>
       <button role="tab" id="t-escenario" aria-controls="p-escenario" aria-selected="false">Ajustes</button>
     </div></div>
+    <form class="buscar" id="fBuscar" role="search">
+      <label for="qPedido" class="sr">Buscar pedido por número</label>
+      <input id="qPedido" inputmode="numeric" placeholder="Buscar pedido, p. ej. 42" autocomplete="off">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
     <div class="tabp" role="tabpanel" id="p-resumen" aria-labelledby="t-resumen">
       <div class="kpis" id="kpis"></div>
-      <form class="buscar" id="fBuscar" role="search">
-        <label for="qPedido" class="sr">Buscar pedido por número</label>
-        <input id="qPedido" inputmode="numeric" placeholder="Buscar pedido, p. ej. 42" autocomplete="off">
-        <button class="btn" type="submit">Buscar</button>
-      </form>
       <div class="mini" id="mini"></div>
       <div class="desg" id="desglose"></div>
       <div class="incs" id="incidencias"></div>
@@ -477,6 +480,6 @@ tbody tr:hover,tbody tr.on{background:var(--sign-soft)}
 <script src="ia-rutas.js"></script>
 <script src="motor-rutas.js?v=2"></script>
 <script src="carreteras.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

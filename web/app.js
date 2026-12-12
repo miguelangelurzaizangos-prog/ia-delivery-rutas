@@ -979,14 +979,14 @@ function fichaProvincia(n) {
   const ents = s.ents.slice().sort((a, b) => a.llegadaH - b.llegadaH);
   return L(`<span class="sign" style="font-size:20px">${esc(n)}</span>
   <div class="kick" style="margin-top:8px">${plural(s.ds.length, 'punto de entrega', 'puntos de entrega')}, ${plural(s.camiones.length, 'camión', 'camiones')} la atienden</div>
-  <div class="stats"><div><b>${s.ents.length}</b><span>pedidos</span></div><div><b>${nf0.format(s.u)}</b><span>unidades</span></div><div><b>${eur.format(s.imp)}</b><span>importe</span></div></div>
+  <div class="stats"><div><b>${s.ents.length}</b><span>pedidos</span></div><div><b>${nf0.format(s.u)}</b><span>unidades</span></div><div><b>${eur.format(s.imp)}</b><span>valor de venta</span></div></div>
   <div class="small">Primera entrega ${esc(cuando(prim))}, última ${esc(cuando(ult))}.</div>
   <div class="small st" style="margin-top:4px"><span class="ic ${tarde ? 'tarde' : mm < 6 ? 'justo' : 'ok'}"></span>${tarde ? `${tarde} fuera de plazo` : `Todo en plazo, margen mínimo ${esc(horas(mm))}`}</div>
   <div class="acts">${s.camiones.map(c => `<button class="chip" type="button" data-go="camion:${c}">${cod(c)}</button>`).join('')}</div>
   <h3 style="margin-top:14px">Entregas</h3>${ents.map(e => lineaParada(e, true)).join('')}
   <div class="acts"><button class="btn" type="button" data-act="centrar">Encuadrar provincia</button></div>`, `<span class="sign" style="font-size:20px">${esc(n)}</span>
   <div class="kick" style="margin-top:8px">${plural(s.ds.length, 'delivery point', 'delivery points')}, served by ${plural(s.camiones.length, 'truck', 'trucks')}</div>
-  <div class="stats"><div><b>${s.ents.length}</b><span>orders</span></div><div><b>${nf0.format(s.u)}</b><span>units</span></div><div><b>${eur.format(s.imp)}</b><span>value</span></div></div>
+  <div class="stats"><div><b>${s.ents.length}</b><span>orders</span></div><div><b>${nf0.format(s.u)}</b><span>units</span></div><div><b>${eur.format(s.imp)}</b><span>sales value</span></div></div>
   <div class="small">First delivery ${esc(cuando(prim))}, last ${esc(cuando(ult))}.</div>
   <div class="small st" style="margin-top:4px"><span class="ic ${tarde ? 'tarde' : mm < 6 ? 'justo' : 'ok'}"></span>${tarde ? `${tarde} late` : `All on time, smallest margin ${esc(horas(mm))}`}</div>
   <div class="acts">${s.camiones.map(c => `<button class="chip" type="button" data-go="camion:${c}">${cod(c)}</button>`).join('')}</div>
@@ -999,9 +999,13 @@ function tablaProductos(nd) {
   if (!fams || !Array.isArray(u)) return '';
   const filas = fams.map((f, i) => ({ n: f.n, l: f.l, u: u[i] || 0, lt: (u[i] || 0) * f.l })).filter(f => f.u > 0).sort((a, b) => b.lt - a.lt);
   const tot = filas.reduce((s, f) => s + f.lt, 0), m3p = PLAN.P.m3Pale;
-  return `<table class="prods"><thead><tr><th>${L('Producto', 'Product')}</th><th>${L('Uds', 'Units')}</th><th>${L('L/ud', 'L/unit')}</th><th>${L('Litros', 'Litres')}</th></tr></thead><tbody>` +
-    filas.map(f => `<tr><td>${esc(tx(f.n))}</td><td>${nf0.format(f.u)}</td><td>${nf1.format(f.l)}</td><td>${nf0.format(f.lt)}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><td>${L('Total', 'Total')}</td><td>${nf0.format(nd.u)}</td><td></td><td>${nf0.format(tot)}</td></tr></tfoot></table>` +
+  // Solo los VISIBLES primeros productos; el resto se abre con el botón
+  const VISIBLES = 4, ocultos = Math.max(0, filas.length - VISIBLES);
+  const boton = ocultos ? `<button class="lk prods-mas" type="button" onclick="this.closest('.prodw').classList.toggle('abierta')" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600;font-size:13px">` +
+    `<span class="cerrado">${L(`Ver ${plural(ocultos, 'producto más', 'productos más')}`, `Show ${plural(ocultos, 'more product', 'more products')}`)}</span><span class="abierto">${L('Ver menos', 'Show less')}</span></button>` : '';
+  return `<div class="prodw"><table class="prods"><thead><tr><th>${L('Producto', 'Product')}</th><th>${L('Uds', 'Units')}</th><th>${L('L/ud', 'L/unit')}</th><th>${L('Litros', 'Litres')}</th></tr></thead><tbody>` +
+    filas.map((f, k) => `<tr${k >= VISIBLES ? ' class="mas"' : ''}><td>${esc(tx(f.n))}</td><td>${nf0.format(f.u)}</td><td>${nf1.format(f.l)}</td><td>${nf0.format(f.lt)}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td>${L('Total', 'Total')}</td><td>${nf0.format(nd.u)}</td><td></td><td>${nf0.format(tot)}</td></tr></tfoot></table>${boton}</div>` +
     `<div class="small muted">${L(`Litros por unidad de Supabase. ${nf1.format(tot / 1000)} m³ en ${plural(nd.pales, 'palé europeo', 'palés europeos')}: en cada uno caben ${nf1.format(m3p)} m³ de producto.`, `Litres per unit from Supabase. ${nf1.format(tot / 1000)} m³ on ${plural(nd.pales, 'Euro pallet', 'Euro pallets')}: each one holds ${nf1.format(m3p)} m³ of product.`)}</div>`;
 }
 /** Horas de viaje del pedido: desde que sale de Mataró hasta que llega, y el viaje entero. */
@@ -1022,15 +1026,15 @@ function costePedido(e) {
   return `<div class="desg" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">${L('Coste de este pedido', 'Cost of this order')}: ${eur.format(c.total)}</div>` +
     filas.map(([n, x]) => `<div class="r"><span>${esc(n)}</span><span class="b" style="width:${(x / max * 100).toFixed(0)}%"></span><span class="num">${eur.format(x)}</span></div>`).join('') +
     `<div class="small muted" style="margin-top:6px">${L(
-      `Lo que le toca del viaje ${e.viaje} del vehículo ${e.camion}: ${nf0.format(e.nodo.pales)} de ${nf0.format(c.palesViaje)} palés (${pct.format(c.parte)}). Es el ${pct.format(imp)} del importe del pedido.`,
-      `Its share of trip ${e.viaje} of vehicle ${e.camion}: ${nf0.format(e.nodo.pales)} of ${nf0.format(c.palesViaje)} pallets (${pct.format(c.parte)}). That is ${pct.format(imp)} of the order's value.`)}</div></div>`;
+      `Lo que le toca del viaje ${e.viaje} del vehículo ${e.camion}: ${nf0.format(e.nodo.pales)} de ${nf0.format(c.palesViaje)} palés (${pct.format(c.parte)}). Es el ${pct.format(imp)} del valor de venta del pedido.`,
+      `Its share of trip ${e.viaje} of vehicle ${e.camion}: ${nf0.format(e.nodo.pales)} of ${nf0.format(c.palesViaje)} pallets (${pct.format(c.parte)}). That is ${pct.format(imp)} of the order's sales value.`)}</div></div>`;
 }
 function fichaDestino(id) {
   const d = destList[destIdx.get(id)];
   const i = d.info || {};
   return L(`<span class="sign" style="font-size:20px">${esc(d.nodo.ciudad)}</span>
   <div class="kick" style="margin-top:8px">${esc(i.dir || '')}${i.cp ? `, ${esc(i.cp)}` : ''}, <button class="lk" type="button" data-go="prov:${esc(d.nodo.prov || '')}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">${esc(d.nodo.prov || '')}</button></div>
-  <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'pedido' : 'pedidos'}</span></div><div><b>${nf0.format(d.u)}</b><span>unidades</span></div><div><b>${eur.format(d.imp)}</b><span>importe</span></div></div>
+  <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'pedido' : 'pedidos'}</span></div><div><b>${nf0.format(d.u)}</b><span>unidades</span></div><div><b>${eur.format(d.imp)}</b><span>valor de venta</span></div></div>
   <div class="small st" id="fDestEst"></div>
   <div class="small" style="margin-top:4px">${'Recibe mercancía: ' + esc(M.horarioDe(d.dest).nombre.toLowerCase()) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Pedido ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'En plazo' : 'Fuera de plazo'}</span></h3>
@@ -1042,7 +1046,7 @@ function fichaDestino(id) {
     <div class="stop"><span></span><div>Fecha límite de entrega<div class="muted">caduca ${esc(cuando(e.nodo.caducaH))}</div></div><div class="t">${esc(cuando(e.nodo.limiteH))}<div class="muted">${e.aTiempo ? 'margen ' + esc(horas(e.margenH)) : 'tarde ' + esc(horas(-e.margenH))}</div></div></div>
     <div class="acts"><button class="btn" type="button" data-act="ir" data-h="${(e.llegadaH - 0.3).toFixed(2)}">Ver la llegada</button></div></div>`).join('')}`, `<span class="sign" style="font-size:20px">${esc(d.nodo.ciudad)}</span>
   <div class="kick" style="margin-top:8px">${esc(i.dir || '')}${i.cp ? `, ${esc(i.cp)}` : ''}, <button class="lk" type="button" data-go="prov:${esc(d.nodo.prov || '')}" style="all:unset;cursor:pointer;color:var(--sign);font-weight:600">${esc(d.nodo.prov || '')}</button></div>
-  <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'order' : 'orders'}</span></div><div><b>${nf0.format(d.u)}</b><span>units</span></div><div><b>${eur.format(d.imp)}</b><span>value</span></div></div>
+  <div class="stats"><div><b>${d.entregas.length}</b><span>${d.entregas.length === 1 ? 'order' : 'orders'}</span></div><div><b>${nf0.format(d.u)}</b><span>units</span></div><div><b>${eur.format(d.imp)}</b><span>sales value</span></div></div>
   <div class="small st" id="fDestEst"></div>
   <div class="small" style="margin-top:4px">${'Receives goods: ' + esc(tx(M.horarioDe(d.dest).nombre)) + '.'}</div>
   ${d.entregas.map(e => `<div class="trip"><h3><span>Order ${esc(e.nodo.id)}</span><span class="st small"><span class="ic ${e.aTiempo ? (e.margenH < 6 ? 'justo' : 'ok') : 'tarde'}"></span>${e.aTiempo ? 'On time' : 'Late'}</span></h3>
