@@ -26,7 +26,7 @@ la imagen de satélite, el trazado de las carreteras y el precio del gasóleo de
 
 | Pieza | Cómo |
 |---|---|
-| Pedidos | Base de datos del grupo en Supabase. La ficha de cada pedido enseña sus productos con los litros por unidad (`productos.volumen_litros`). Un pedido va entero en un solo vehículo, como dice el enunciado. |
+| Pedidos | Base de datos del grupo en Supabase. La ficha de cada pedido enseña sus horas de viaje, lo que cuesta llevarlo (los gastos de su viaje repartidos por palés) y sus productos con los litros por unidad (`productos.volumen_litros`). Un pedido va entero en un solo vehículo, como dice el enunciado. |
 | Carga | En palés europeos: 1,4 m³ de producto por palé (1,2 × 0,8 m, 1,8 m de alto con la base, al 90 %). Cuentan los palés, el volumen y el peso máximo de cada vehículo. |
 | Vehículos | Furgoneta (4 palés, 12 m³, 1 t), camión rígido (18 palés, 40 m³, 9,35 t) y tráiler frigorífico (33 palés, 85 m³, 25 t), con consumo, equipo de frío y coste por día. Valores fijos; en Ajustes solo se elige qué tipos se usan. |
 | Carreteras | Km y tiempo real del camión en cada tramo (OpenRouteService, perfil camión): cada tramo va a la velocidad que permite esa vía, nunca a más de 90 km/h (límite de la DGT). No se puede cambiar. |
