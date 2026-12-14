@@ -8,6 +8,7 @@
 //     de 45 min, como mucho 9 h al día (10 h dos veces), jornada de 15 h como máximo y
 //     descansos de 9 h o más
 //   - los tramos de cada viaje van seguidos, sin huecos de tiempo ni saltos en el recorrido
+//   - el coste de cada pedido suma el coste del reparto y sus horas de viaje van en orden
 const M = require('../web/motor-rutas.js');
 const fs = require('fs');
 const path = require('path');
@@ -62,6 +63,17 @@ function comprobar(plan, nombre) {
     assert(largos <= 2, 'más de dos días de 10 h');
     ext += largos;
   }
+  // Coste y horas de cada pedido (ficha del pedido): los costes de los pedidos suman el coste
+  // del reparto, y cada pedido sale de Mataró, llega y el vehículo vuelve, en ese orden.
+  const ents = plan.entregas;
+  assert.strictEqual(ents.length, plan.esc.nodos.length, 'una entrega por pedido');
+  const sumaPedidos = ents.reduce((s, e) => s + e.coste.total, 0);
+  assert(Math.abs(sumaPedidos - k.coste) < 0.01, `coste de los pedidos ${sumaPedidos.toFixed(2)} ≠ coste del reparto ${k.coste.toFixed(2)}`);
+  for (const e of ents) {
+    assert(e.coste.total > 0 && e.coste.parte > 0 && e.coste.parte <= 1 + 1e-9, `coste del pedido ${e.nodo.id}`);
+    assert(e.salidaH <= e.llegadaH + 1e-9 && e.llegadaH <= e.vueltaH + 1e-9, `horas de viaje del pedido ${e.nodo.id}`);
+    assert(e.conduccionViajeH > 0 && e.conduccionViajeH <= e.vueltaH - e.salidaH + 1e-9, `horas al volante del pedido ${e.nodo.id}`);
+  }
   const tipos = Object.entries(k.flotaTipos).map(([t, n]) => `${n} ${t}`).join(' + ');
   console.log(nombre.padEnd(30), 'flota', String(k.flota).padStart(3), `(${tipos})`.padEnd(22), 'viajes', String(k.viajes).padStart(3),
     'km', Math.round(k.km).toString().padStart(7), 'coste', Math.round(k.coste).toString().padStart(7),
@@ -111,4 +123,5 @@ if (sqlRuta && fs.existsSync(sqlRuta)) {
   for (let i = 0; i < d2.pedidos.length; i++) for (const f of ['u', 'cad', 'fab', 'minc', 'dest']) assert.strictEqual(d2.pedidos[i][f], data.pedidos[i][f], f);
   console.log('leerSQL OK', d2.stats);
 }
+console.log('Coste de los pedidos = coste del reparto y horas de viaje en orden, en todos los escenarios: OK');
 console.log('Todas las pruebas pasan.');
